@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://asterisk.coop/taco/spec/extensions/values/v1.0.0/schema.json",
+  "$id": "https://asterisk.coop/taco/spec/extensions/values/v1.1.0/schema.json",
   "title": "Values",
-  "description": "How to read the stored values of each band of a file: scale, offset, unit and nodata.",
+  "description": "How to read the stored values of each band of a file: scale, offset, unit, nodata and quantity.",
   "type": "object",
   "required": [
     "taco:extensions",
@@ -16,7 +16,7 @@
         "type": "string"
       },
       "contains": {
-        "const": "https://asterisk.coop/taco/spec/extensions/values/v1.0.0/schema.json"
+        "const": "https://asterisk.coop/taco/spec/extensions/values/v1.1.0/schema.json"
       }
     },
     "taco:metadata": {
@@ -103,6 +103,20 @@
               "type": "string",
               "pattern": "^-?[1-9][0-9]*$"
             }
+          ]
+        },
+        "quantity": {
+          "enum": [
+            "digital-number",
+            "radiance",
+            "toa-reflectance",
+            "surface-reflectance",
+            "sigma0",
+            "gamma0",
+            "beta0",
+            "brightness-temperature",
+            "surface-temperature",
+            "other"
           ]
         }
       }

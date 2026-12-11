@@ -45,7 +45,7 @@ publish the matching schema and example under `docs/spec/extensions/`.
 | `collection.ml.ML(inputs=..., targets=...)` | nothing | `ml:inputs` and `ml:targets`: structure declarations or metadata fields; inputs, targets or both (an unlabelled set gives inputs only), with no entry in both lists | collection |
 | `collection.scientific.Scientific(doi=..., citation=..., publications=...)` | nothing | Stores a dataset DOI, a dataset citation, and publication citations with optional DOIs and BibTeX entries; at least one is required | collection |
 | `collection.annotation.Annotation(columns=...)` | nothing | `annotation:columns` describes each geometry field's format, pixel or normalized coordinates, reference file, optional class field and, for rotated boxes, angle convention | collection |
-| `collection.values.Values(files=...)` | nothing | `values:files` lists every band of each described file in order, with scale, offset, unit and nodata. Band names must match Instrument when both list a file; files listed by Labels keep nodata codes there | collection |
+| `collection.values.Values(files=...)` | nothing | `values:files` lists every band of each described file in order, with scale, offset, unit, nodata and an optional `quantity` (`toa-reflectance`, `surface-reflectance`, `sigma0`, `gamma0`, ...). Band names must match Instrument when both list a file; files listed by Labels keep nodata codes there | collection |
 
 An extension or Pydantic model may declare `__taco_levels__` to restrict its levels
 (empty means any level), and `__taco_nullable__ = False` to require a value in

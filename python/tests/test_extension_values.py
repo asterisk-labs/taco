@@ -16,7 +16,7 @@ from taco.extensions.collection.instrument import Instrument
 from taco.extensions.collection.labels import Label, Labels
 from taco.extensions.collection.values import Band, Values
 
-IDENTIFIER = "https://asterisk.coop/taco/spec/extensions/values/v1.0.0/schema.json"
+IDENTIFIER = "https://asterisk.coop/taco/spec/extensions/values/v1.1.0/schema.json"
 SR = {"scale": 0.0000275, "offset": -0.2, "nodata": 0}
 LANDSAT = [{"band": f"SR_B{index}", **SR} for index in range(1, 8)] + [
     {"band": "ST_B10", "scale": 0.00341802, "offset": 149.0, "unit": "K", "nodata": 0}
@@ -76,6 +76,36 @@ def test_a_band_may_hold_only_its_name() -> None:
     }
 
 
+def test_a_band_may_say_its_quantity(tmp_path: Path) -> None:
+    files = {
+        "s2.tif": [Band("B4", scale=0.0001, offset=-0.1, nodata=0, quantity="surface-reflectance")],
+        "landsat.tif": [Band("B1", quantity="digital-number")],
+        "dem.tif": [Band("VV", unit="dB", nodata=math.nan, quantity="sigma0")],
+    }
+    path = write(tmp_path, collection(values=Values(files=files)))
+    stored = json.loads((path / "COLLECTION.json").read_text())["values:files"]
+    assert stored["s2.tif"] == [{**S2[0], "quantity": "surface-reflectance"}]
+    assert stored["landsat.tif"] == [{"band": "B1", "quantity": "digital-number"}]
+    assert stored["dem.tif"] == [{"band": "VV", "unit": "dB", "nodata": "nan", "quantity": "sigma0"}]
+    assert taco.validate(path).ok
+    assert Values(**taco.open_dataset(path).collection.metadata["values"]) == Values(files=files)
+
+
+def test_validate_rejects_an_unknown_quantity(tmp_path: Path) -> None:
+    path = write(tmp_path, collection(values=Values(files={"dem.tif": DEM})))
+    messages = edit(path, lambda document: document["values:files"]["dem.tif"][0].update(quantity="L2A"))
+    assert any("quantity" in message for message in messages)
+
+
+def test_values_1_0_0_opens_but_is_not_bundled(tmp_path: Path) -> None:
+    path = write(tmp_path, collection(values=Values(files={"dem.tif": DEM})))
+    old = "https://asterisk.coop/taco/spec/extensions/values/v1.0.0/schema.json"
+    messages = edit(path, lambda document: document.update({"taco:extensions": [old]}))
+    # Only the current version is bundled; reading never checks the list.
+    assert Values(**taco.open_dataset(path).collection.metadata["values"]) == Values(files={"dem.tif": DEM})
+    assert any("not bundled" in message for message in messages)
+
+
 def test_a_band_name_may_repeat() -> None:
     # Position tells the bands apart, as in instrument:files.
     files = {"s2.tif": [{"band": "B4"}, {"band": "B4", "nodata": 0}]}
@@ -113,6 +143,7 @@ def test_nodata_keeps_its_value_and_writes_special_floats_as_strings(value: floa
         ({"dem.tif": [{"band": " "}]}, "String should match pattern"),
         ({"dem.tif": [{"band": "elevation", "unit": ""}]}, "at least 1 character"),
         ({"dem.tif": [{"band": "elevation", "gsd": 30}]}, "Unexpected keyword argument"),
+        ({"s2.tif": [{"band": "B4", "quantity": "L2A"}]}, "Input should be 'digital-number'"),
         ({"dem.tif": [{"band": "elevation", "scale": math.inf}]}, "finite number"),
         ({"dem.tif": [{"band": "elevation", "offset": math.nan}]}, "finite number"),
         ({"dem.tif": [{"band": "elevation", "scale": True}]}, "valid number"),

@@ -72,14 +72,14 @@
       <h1>Values Extension</h1>
 <ul class="list">
 <li><strong>Title:</strong> Values</li>
-<li><strong>Identifier:</strong> <code>https://asterisk.coop/taco/spec/extensions/values/v1.0.0/schema.json</code></li>
+<li><strong>Identifier:</strong> <code>https://asterisk.coop/taco/spec/extensions/values/v1.1.0/schema.json</code></li>
 <li><strong>Namespace:</strong> <code>values</code></li>
 <li><strong>Scope:</strong> Collection</li>
 <li><strong>Maturity:</strong> Proposal</li>
 <li><strong>Owner:</strong> Asterisk Labs</li>
 </ul>
-<p><a href="values/v1.0.0/schema.json">JSON Schema</a> · <a href="values/examples/COLLECTION.json">Example</a></p>
-<p>Values records each band's scale, offset, unit and nodata. Apply
+<p><a href="values/v1.1.0/schema.json">JSON Schema</a> · <a href="values/examples/COLLECTION.json">Example</a></p>
+<p>Values records each band's scale, offset, unit, nodata and quantity. Apply
 <code>physical = stored * scale + offset</code> after checking for nodata.</p>
 <h2 class="part" id="collection-fields">Collection fields</h2>
 <table class="spec">
@@ -100,9 +100,13 @@
 </table>
 <pre><code class="language-json">&quot;values:files&quot;: {
   &quot;landsat.tif&quot;: [
-    {&quot;band&quot;: &quot;SR_B1&quot;, &quot;scale&quot;: 0.0000275, &quot;offset&quot;: -0.2, &quot;nodata&quot;: 0},
-    {&quot;band&quot;: &quot;SR_B2&quot;, &quot;scale&quot;: 0.0000275, &quot;offset&quot;: -0.2, &quot;nodata&quot;: 0},
-    {&quot;band&quot;: &quot;ST_B10&quot;, &quot;scale&quot;: 0.00341802, &quot;offset&quot;: 149.0, &quot;unit&quot;: &quot;K&quot;, &quot;nodata&quot;: 0}
+    {&quot;band&quot;: &quot;SR_B1&quot;, &quot;scale&quot;: 0.0000275, &quot;offset&quot;: -0.2, &quot;nodata&quot;: 0, &quot;quantity&quot;: &quot;surface-reflectance&quot;},
+    {&quot;band&quot;: &quot;SR_B2&quot;, &quot;scale&quot;: 0.0000275, &quot;offset&quot;: -0.2, &quot;nodata&quot;: 0, &quot;quantity&quot;: &quot;surface-reflectance&quot;},
+    {&quot;band&quot;: &quot;ST_B10&quot;, &quot;scale&quot;: 0.00341802, &quot;offset&quot;: 149.0, &quot;unit&quot;: &quot;K&quot;, &quot;nodata&quot;: 0, &quot;quantity&quot;: &quot;surface-temperature&quot;}
+  ],
+  &quot;s1.tif&quot;: [
+    {&quot;band&quot;: &quot;VV&quot;, &quot;unit&quot;: &quot;dB&quot;, &quot;nodata&quot;: &quot;nan&quot;, &quot;quantity&quot;: &quot;sigma0&quot;},
+    {&quot;band&quot;: &quot;VH&quot;, &quot;unit&quot;: &quot;dB&quot;, &quot;nodata&quot;: &quot;nan&quot;, &quot;quantity&quot;: &quot;sigma0&quot;}
   ],
   &quot;dem.tif&quot;: [{&quot;band&quot;: &quot;elevation&quot;, &quot;unit&quot;: &quot;m&quot;, &quot;nodata&quot;: -32768}]
 }
@@ -141,6 +145,11 @@
 <td>number or string</td>
 <td>Stored value that marks missing data; a decimal string for an integer beyond 2^53 − 1; or <code>&quot;nan&quot;</code>, <code>&quot;inf&quot;</code> or <code>&quot;-inf&quot;</code></td>
 </tr>
+<tr>
+<td><code>quantity</code></td>
+<td>string</td>
+<td>What the physical values measure: <code>digital-number</code>, <code>radiance</code>, <code>toa-reflectance</code>, <code>surface-reflectance</code>, <code>sigma0</code>, <code>gamma0</code>, <code>beta0</code>, <code>brightness-temperature</code>, <code>surface-temperature</code> or <code>other</code>; not stated when left out</td>
+</tr>
 </tbody>
 </table>
 <p>Each key in <code>values:files</code> MUST be in <code>taco:structure</code>. The list MUST have one
@@ -153,6 +162,14 @@ and negative infinity, respectively.</p>
 maximum, MUST be a decimal string like <code>&quot;18446744073709551615&quot;</code>, because
 JavaScript, R and Julia read JSON numbers as doubles and would round it. Any
 other integer MUST be a number.</p>
+<p><code>quantity</code> describes the physical values, as <code>unit</code> does, and tells apart
+quantities that share a unit: top-of-atmosphere and surface reflectance are both
+unitless, and sigma0, gamma0 and beta0 backscatter may all be in dB.
+<code>digital-number</code> means the stored values are sensor counts with no published
+conversion, so such a band SHOULD NOT set <code>scale</code> or <code>offset</code>. A derived
+variable, such as an index, an elevation or a probability, needs no <code>quantity</code>;
+its band name and unit say what it is. <code>other</code> marks a measured quantity
+outside the list.</p>
 <p>If <code>values:files</code> and <code>instrument:files</code> both list a file, their band names and
 order MUST match.</p>
 <p>If <code>labels:files</code> lists a file, <code>values:files</code> MUST NOT set <code>nodata</code> for it.
@@ -168,9 +185,10 @@ taco.Collection(
     values=Values(
         files={
             &quot;landsat.tif&quot;: [
-                Band(&quot;SR_B1&quot;, scale=0.0000275, offset=-0.2, nodata=0),
-                Band(&quot;ST_B10&quot;, scale=0.00341802, offset=149.0, unit=&quot;K&quot;, nodata=0),
+                Band(&quot;SR_B1&quot;, scale=0.0000275, offset=-0.2, nodata=0, quantity=&quot;surface-reflectance&quot;),
+                Band(&quot;ST_B10&quot;, scale=0.00341802, offset=149.0, unit=&quot;K&quot;, nodata=0, quantity=&quot;surface-temperature&quot;),
             ],
+            &quot;s1.tif&quot;: [Band(&quot;VV&quot;, unit=&quot;dB&quot;, nodata=float(&quot;nan&quot;), quantity=&quot;sigma0&quot;)],
             &quot;dem.tif&quot;: [Band(&quot;elevation&quot;, unit=&quot;m&quot;, nodata=-32768)],
         }
     ),

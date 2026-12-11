@@ -6,6 +6,15 @@ JavaScript reader are documented here. The format follows
 
 ## Unreleased
 
+### Added
+
+- Values 1.1.0 adds an optional `quantity` to each band, from a closed list:
+  `digital-number`, `radiance`, `toa-reflectance`, `surface-reflectance`,
+  `sigma0`, `gamma0`, `beta0`, `brightness-temperature`, `surface-temperature`
+  or `other`. It tells apart quantities that share a unit, such as top of
+  atmosphere and surface reflectance. The Values 1.0.0 schema remains
+  published.
+
 ## 0.18.0 - 2026-12-10
 
 ### Added

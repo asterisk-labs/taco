@@ -15,6 +15,7 @@
   ],
   "taco:structure": [
     "landsat.tif",
+    "s1.tif",
     "dem.tif"
   ],
   "taco:metadata": {
@@ -22,7 +23,7 @@
     "sample": {}
   },
   "taco:extensions": [
-    "https://asterisk.coop/taco/spec/extensions/values/v1.0.0/schema.json"
+    "https://asterisk.coop/taco/spec/extensions/values/v1.1.0/schema.json"
   ],
   "values:files": {
     "landsat.tif": [
@@ -30,14 +31,24 @@
         "band": "SR_B1",
         "scale": 2.75e-05,
         "offset": -0.2,
-        "nodata": 0
+        "nodata": 0,
+        "quantity": "surface-reflectance"
       },
       {
         "band": "ST_B10",
         "scale": 0.00341802,
         "offset": 149.0,
         "unit": "K",
-        "nodata": 0
+        "nodata": 0,
+        "quantity": "surface-temperature"
+      }
+    ],
+    "s1.tif": [
+      {
+        "band": "VV",
+        "unit": "dB",
+        "nodata": "nan",
+        "quantity": "sigma0"
       }
     ],
     "dem.tif": [

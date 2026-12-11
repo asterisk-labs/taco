@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://asterisk.coop/taco/spec/extensions/annotation/v1.0.0/schema.json",
+  "$id": "https://asterisk.coop/taco/spec/extensions/annotation/v1.1.0/schema.json",
   "title": "Annotation",
   "description": "What each geometry column holds: its format, coordinates, the file whose pixels it refers to, and its class codes.",
   "type": "object",
@@ -16,7 +16,7 @@
         "type": "string"
       },
       "contains": {
-        "const": "https://asterisk.coop/taco/spec/extensions/annotation/v1.0.0/schema.json"
+        "const": "https://asterisk.coop/taco/spec/extensions/annotation/v1.1.0/schema.json"
       }
     },
     "taco:metadata": {

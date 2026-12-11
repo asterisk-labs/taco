@@ -53,7 +53,7 @@ BUILTINS = {
         Builtin("labels", "1.3.0", ("labels",)),
         Builtin("ml", "1.1.0", ("ml",)),
         Builtin("scientific", "1.0.0", ("scientific",)),
-        Builtin("annotation", "1.0.0", ("annotation",)),
+        Builtin("annotation", "1.1.0", ("annotation",)),
         Builtin("values", "1.0.0", ("values",), collection_check=True),
     )
 }

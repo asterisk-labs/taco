@@ -400,7 +400,7 @@ lima.collection.metadata["scientific"]</code></pre>
 
       <h3 id="annotation">Annotation</h3>
 <pre><code class="sig language-python">Annotation(*, columns)</code></pre>
-      <p>Describes geometry columns: their format, pixel or normalized coordinates, reference file and optional class field. Each row holds one geometry as a list of numbers, or several as a list of lists. Rotated boxes also declare an angle convention.</p>
+      <p>Describes geometry columns: their format, pixel or normalized coordinates, reference file and optional class field. Each row holds one geometry as a list of numbers, or several as a list of lists. Rotated boxes also declare an angle convention. When the reference file is a variable sequence, the column sits at the level of its files and each row refers to its own file.</p>
 <pre><code class="language-python">from pydantic import BaseModel
 from taco.extensions.collection.annotation import Annotation
 

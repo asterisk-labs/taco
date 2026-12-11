@@ -14,7 +14,8 @@
     }
   ],
   "taco:structure": [
-    "image.png"
+    "image.png",
+    "frame*[1,8].png"
   ],
   "taco:metadata": {
     "samples": {
@@ -34,10 +35,21 @@
         "description": "Object class codes"
       }
     },
-    "sample": {}
+    "sample": {
+      "tracks:boxes": {
+        "type": "list<fixed_size_list<float?, 4>>",
+        "nullable": true,
+        "description": "Boxes in each frame"
+      },
+      "tracks:category": {
+        "type": "list<uint8?>",
+        "nullable": true,
+        "description": "Class code of each box in the frame"
+      }
+    }
   },
   "taco:extensions": [
-    "https://asterisk.coop/taco/spec/extensions/annotation/v1.0.0/schema.json"
+    "https://asterisk.coop/taco/spec/extensions/annotation/v1.1.0/schema.json"
   ],
   "annotation:columns": {
     "objects:boxes": {
@@ -60,6 +72,12 @@
         "convention": "le90"
       },
       "classes": "objects:category"
+    },
+    "tracks:boxes": {
+      "format": "xyxy",
+      "coordinates": "pixel",
+      "file": "frame*[1,8].png",
+      "classes": "tracks:category"
     }
   }
 }

@@ -6,6 +6,14 @@ JavaScript reader are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+
+- Annotation 1.1.0 lets `file` name a variable sequence, such as
+  `frame*[1,8].png`, so each frame of a series can have its own boxes. The
+  column is declared at the level that lists the files of the sequence, and
+  each row refers to the pixel grid of its own file. The Annotation 1.0.0
+  schema remains published.
+
 ## 0.18.0 - 2026-12-10
 
 ### Added

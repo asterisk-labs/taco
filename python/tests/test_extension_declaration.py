@@ -115,6 +115,7 @@ def test_a_builtin_version_that_is_not_bundled_is_rejected(folder_dataset: Path)
         f"{BASE}/labels/v1.0.0/schema.json",
         f"{BASE}/ml/v1.0.0/schema.json",
         f"{BASE}/instrument/v1.0.0/schema.json",
+        f"{BASE}/annotation/v1.0.0/schema.json",
     ],
 )
 def test_the_writer_rejects_a_taco_extension_that_is_not_bundled(identifier: str) -> None:

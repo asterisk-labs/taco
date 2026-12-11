@@ -106,11 +106,13 @@ def problems(columns: Mapping[str, Any], structure: Any, metadata: Mapping[str, 
         file = geometry.get("file")
         form = geometry.get("format")
         classes = geometry.get("classes")
+        own_level = None
         if isinstance(file, str) and file not in structure:
             found.append(f"annotation file {file!r} of {name!r} is not in taco:structure")
         elif isinstance(file, str) and "*" in file:
-            # The files of a sequence need not share one pixel grid.
-            found.append(f"annotation file {file!r} of {name!r} must be a fixed file, not a sequence")
+            # Each file of a sequence has its own row at the level of its folder (SPEC 5.4),
+            # so the column sits there and every row refers to its own file.
+            own_level = "/".join(("sample", *file.split("/")[:-1]))
         # The schema cannot compare the two ends of a range, so validate() checks them here.
         angle = geometry.get("angle")
         span = angle.get("range") if isinstance(angle, dict) else None
@@ -125,6 +127,9 @@ def problems(columns: Mapping[str, Any], structure: Any, metadata: Mapping[str, 
         if not levels:
             found.append(f"annotation column {name!r} is not a metadata field")
         for level in levels:
+            if own_level is not None and level != own_level:
+                found.append(f"annotation column {name!r} for {file!r} must be at {own_level}, not at {level}")
+                continue
             depth, leaf, size = _shape(parse_type(metadata[level][name].type))
             if depth not in (1, 2) or not (pa.types.is_integer(leaf) or pa.types.is_floating(leaf)):
                 found.append(f"annotation column {name!r} must store a list of numbers, or a list of them, at {level}")

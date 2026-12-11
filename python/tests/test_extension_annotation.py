@@ -55,7 +55,7 @@ def test_columns_are_stored_and_read_back(tmp_path: Path) -> None:
     assert json.loads((path / "COLLECTION.json").read_text())["annotation:columns"] == columns
     assert taco.validate(path).ok
     loaded = taco.open_dataset(path).collection
-    assert loaded.extensions == ("https://asterisk.coop/taco/spec/extensions/annotation/v1.0.0/schema.json",)
+    assert loaded.extensions == ("https://asterisk.coop/taco/spec/extensions/annotation/v1.1.0/schema.json",)
     assert Annotation(**loaded.metadata["annotation"]) == Annotation(columns=columns)
 
 
@@ -128,10 +128,90 @@ def test_columns_are_checked_against_the_contract(columns: dict[str, Any], messa
         collection(columns)
 
 
-def test_file_is_not_a_sequence() -> None:
-    columns = {"objects:boxes": {**BOXES, "file": "frame*[1,3].png"}}
-    with pytest.raises(CollectionError, match=re.escape("'frame*[1,3].png' of 'objects:boxes' must be a fixed file")):
-        collection(columns, ("image.png", "frame*[1,3].png"))
+class Frame(BaseModel):
+    boxes: Annotated[list[list[float]], pa.list_(pa.field("item", pa.list_(pa.float32(), 4), nullable=False))]
+    category: Annotated[list[int], pa.list_(pa.uint8())]
+    kind: Annotated[int, pa.uint8()]
+    name: str
+    nested: Annotated[list[list[list[float]]], pa.list_(pa.list_(pa.list_(pa.float32())))]
+
+
+FRAMES = {"format": "xyxy", "coordinates": "pixel", "file": "frame*[1,3].png", "classes": "tracks:category"}
+
+
+def frames(columns: dict[str, Any], structure: str = "frame*[1,3].png", level: str = "sample") -> taco.Collection:
+    return taco.Collection(
+        contract=taco.Contract(structure=["image.png", structure], metadata=[taco.Level(level, tracks=Frame | None)]),
+        id="annotation",
+        description="Annotation",
+        licenses=["MIT"],
+        providers=["me"],
+        annotation=Annotation(columns=columns),
+    )
+
+
+def test_a_sequence_has_its_geometries_in_the_row_of_each_file(tmp_path: Path) -> None:
+    path = tmp_path / "dataset"
+    first = Frame(boxes=[[1, 2, 3, 4]], category=[3], kind=1, name="a", nested=[])
+    second = Frame(boxes=[[5, 6, 7, 8], [0, 0, 1, 1]], category=[1, 2], kind=1, name="b", nested=[])
+    with taco.open_writer(frames({"tracks:boxes": FRAMES}), path) as writer:
+        writer.add(
+            taco.Sample(
+                id="a",
+                assets=[
+                    taco.Asset(b"x", path="image.png"),
+                    taco.Asset(b"0", path="frame0.png", metadata=taco.Metadata(tracks=first)),
+                    taco.Asset(b"1", path="frame1.png"),
+                    taco.Asset(b"2", path="frame2.png", metadata=taco.Metadata(tracks=second)),
+                ],
+            )
+        )
+        writer.run()
+    assert json.loads((path / "COLLECTION.json").read_text())["annotation:columns"] == {"tracks:boxes": FRAMES}
+    assert taco.validate(path).ok
+    # Rows follow the structure: image.png, then the frames in sequence order.
+    rows = taco.open_dataset(path).sql('SELECT "tracks:boxes" FROM sample ORDER BY "internal:current_id"')
+    assert rows["tracks:boxes"].to_pylist() == [None, [[1, 2, 3, 4]], None, [[5, 6, 7, 8], [0, 0, 1, 1]]]
+
+
+def test_a_sequence_in_a_folder_has_its_geometries_at_the_folder_level() -> None:
+    frames({"tracks:boxes": {**FRAMES, "file": "clip/frame*[1,3].png"}}, "clip/frame*[1,3].png", "sample/clip")
+
+
+@pytest.mark.parametrize(
+    ("structure", "level", "message"),
+    [
+        ("frame*[1,3].png", "samples", "'frame*[1,3].png' must be at sample, not at samples"),
+        ("clip/frame*[1,3].png", "sample", "'clip/frame*[1,3].png' must be at sample/clip, not at sample"),
+    ],
+)
+def test_a_sequence_column_must_be_at_the_level_of_its_files(structure: str, level: str, message: str) -> None:
+    with pytest.raises(CollectionError, match=re.escape(message)):
+        frames({"tracks:boxes": {**FRAMES, "file": structure}}, structure, level)
+
+
+@pytest.mark.parametrize(
+    ("columns", "message"),
+    [
+        ({"tracks:name": FRAMES}, "annotation column 'tracks:name' must store a list of numbers"),
+        ({"tracks:nested": FRAMES}, "annotation column 'tracks:nested' must store a list of numbers"),
+        ({"tracks:boxes": {**FRAMES, "classes": "tracks:kind"}}, "must store a list of integers at sample"),
+        ({"tracks:boxes": {**FRAMES, "format": "xy"}}, "holds 4 numbers per geometry, xy has 2"),
+    ],
+)
+def test_a_sequence_column_is_checked_like_a_fixed_one(columns: dict[str, Any], message: str) -> None:
+    with pytest.raises(CollectionError, match=re.escape(message)):
+        frames(columns)
+
+
+def test_validate_checks_the_level_of_a_sequence_column(tmp_path: Path) -> None:
+    path = write(tmp_path, collection({"objects:boxes": BOXES}, ("image.png", "frame*[0,3].png")))
+    file = path / "COLLECTION.json"
+    document = json.loads(file.read_text())
+    document["annotation:columns"]["objects:boxes"]["file"] = "frame*[0,3].png"
+    file.write_text(json.dumps(document))
+    messages = [issue.message for issue in taco.validate(path).errors if issue.code == "extensions"]
+    assert any("'frame*[0,3].png' must be at sample, not at samples" in m for m in messages)
 
 
 def test_validate_checks_the_stored_columns(tmp_path: Path) -> None:

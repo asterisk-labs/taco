@@ -72,13 +72,13 @@
       <h1>Annotation Extension</h1>
 <ul class="list">
 <li><strong>Title:</strong> Annotation</li>
-<li><strong>Identifier:</strong> <code>https://asterisk.coop/taco/spec/extensions/annotation/v1.0.0/schema.json</code></li>
+<li><strong>Identifier:</strong> <code>https://asterisk.coop/taco/spec/extensions/annotation/v1.1.0/schema.json</code></li>
 <li><strong>Namespace:</strong> <code>annotation</code></li>
 <li><strong>Scope:</strong> Collection</li>
 <li><strong>Maturity:</strong> Proposal</li>
 <li><strong>Owner:</strong> Asterisk Labs</li>
 </ul>
-<p><a href="annotation/v1.0.0/schema.json">JSON Schema</a> · <a href="annotation/examples/COLLECTION.json">Example</a></p>
+<p><a href="annotation/v1.1.0/schema.json">JSON Schema</a> · <a href="annotation/examples/COLLECTION.json">Example</a></p>
 <p>Annotation describes boxes, rotated boxes, points and polygons in metadata
 columns: their number layout, pixel or normalized coordinates, and reference file.</p>
 <h2 class="part" id="collection-fields">Collection fields</h2>
@@ -132,7 +132,7 @@ columns: their number layout, pixel or normalized coordinates, and reference fil
 </tr>
 <tr>
 <td><code>file</code></td>
-<td>The fixed file in <code>taco:structure</code> whose pixel grid the coordinates refer to</td>
+<td>The declaration in <code>taco:structure</code> whose pixel grid the coordinates refer to: a fixed file, or a variable sequence</td>
 </tr>
 <tr>
 <td><code>angle</code></td>
@@ -191,8 +191,25 @@ columns: their number layout, pixel or normalized coordinates, and reference fil
 </tbody>
 </table>
 <p>Every key of <code>annotation:columns</code> MUST name a field in <code>taco:metadata</code>. <code>file</code>
-MUST name a fixed file in <code>taco:structure</code>; a variable sequence may contain
-different grids.</p>
+MUST be a declaration in <code>taco:structure</code>.</p>
+<p>When <code>file</code> is a variable sequence, such as <code>frame*[1,8].png</code>, the column MUST
+be declared only at the level that lists the files of the sequence: <code>sample</code>, or
+<code>sample/&lt;folder&gt;</code> for a sequence inside a folder. Each file of the sequence has
+its own row there, and its geometries refer to that file's own pixel grid, so
+the files need not share one. A file without geometries holds an empty list, or
+null when the field is nullable. Rows of other entries at that level hold no
+geometries of the column.</p>
+<pre><code class="language-json">&quot;taco:structure&quot;: [&quot;frame*[1,8].png&quot;],
+&quot;taco:metadata&quot;: {
+  &quot;samples&quot;: {},
+  &quot;sample&quot;: {
+    &quot;tracks:boxes&quot;: {&quot;type&quot;: &quot;list&lt;fixed_size_list&lt;float, 4&gt;&gt;&quot;, &quot;nullable&quot;: true, &quot;description&quot;: &quot;Boxes in this frame&quot;}
+  }
+},
+&quot;annotation:columns&quot;: {
+  &quot;tracks:boxes&quot;: {&quot;format&quot;: &quot;xyxy&quot;, &quot;coordinates&quot;: &quot;pixel&quot;, &quot;file&quot;: &quot;frame*[1,8].png&quot;}
+}
+</code></pre>
 <p>Pixel coordinates start at the top-left corner of the top-left pixel of <code>file</code>.
 x increases to the right and y downwards. Coordinates fall on pixel edges: a
 box over ten pixels has left 0, right 10 and width 10. Clockwise is as seen on

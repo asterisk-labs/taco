@@ -1,13 +1,13 @@
 # Values Extension
 
 - **Title:** Values
-- **Identifier:** `https://asterisk.coop/taco/spec/extensions/values/v1.1.0/schema.json`
+- **Identifier:** `https://asterisk.coop/taco/spec/extensions/values/v1.2.0/schema.json`
 - **Namespace:** `values`
 - **Scope:** Collection
 - **Maturity:** Proposal
 - **Owner:** Asterisk Labs
 
-[JSON Schema](values/v1.1.0/schema.json) · [Example](values/examples/COLLECTION.json) · [Version 1.0.0](values/v1.0.0/schema.json)
+[JSON Schema](values/v1.2.0/schema.json) · [Example](values/examples/COLLECTION.json) · [Version 1.1.0](values/v1.1.0/schema.json) · [Version 1.0.0](values/v1.0.0/schema.json)
 
 Values records each band's scale, offset, unit, nodata and optional quantity. Apply
 `physical = stored * scale + offset` after checking for nodata.
@@ -29,7 +29,12 @@ Values records each band's scale, offset, unit, nodata and optional quantity. Ap
     {"band": "VV", "unit": "dB", "nodata": "nan", "quantity": "sigma0"},
     {"band": "VH", "unit": "dB", "nodata": "nan", "quantity": "sigma0"}
   ],
-  "dem.tif": [{"band": "elevation", "unit": "m", "nodata": -32768}]
+  "dem.tif": [{"band": "elevation", "unit": "m", "nodata": -32768}],
+  "preview.jpg": [
+    {"band": "red", "quantity": "rendered"},
+    {"band": "green", "quantity": "rendered"},
+    {"band": "blue", "quantity": "rendered"}
+  ]
 }
 ```
 
@@ -40,7 +45,7 @@ Values records each band's scale, offset, unit, nodata and optional quantity. Ap
 | `offset` | number | Added after scaling; 0 when left out |
 | `unit` | string | Unit of the physical values, such as `m`, `K` or `dB`; omit for unitless bands |
 | `nodata` | number or string | Stored value that marks missing data; a decimal string for an integer beyond 2^53 − 1; or `"nan"`, `"inf"` or `"-inf"` |
-| `quantity` | string | Optional physical quantity: `digital-number`, `radiance`, `toa-reflectance`, `surface-reflectance`, `sigma0`, `gamma0`, `beta0`, `brightness-temperature`, `surface-temperature` or `other` |
+| `quantity` | string | Optional physical quantity: `digital-number`, `rendered`, `radiance`, `toa-reflectance`, `surface-reflectance`, `sigma0`, `gamma0`, `beta0`, `brightness-temperature`, `surface-temperature` or `other` |
 
 Each key in `values:files` MUST be in `taco:structure`. The list MUST have one
 entry per band of the file, in file order. Each entry MUST have a `band` and
@@ -57,8 +62,14 @@ other integer MUST be a number.
 `quantity` names what the physical values measure. It distinguishes quantities
 that share a unit. Top-of-atmosphere and surface reflectance are both unitless,
 and sigma0, gamma0 and beta0 may all be in dB. `digital-number` means the
-stored values are sensor counts without a published conversion. A band with
-this quantity SHOULD NOT set `scale` or `offset`. Derived variables need no
+stored values are sensor counts without a published conversion. `rendered`
+means the stored values are a picture made for viewing, such as an 8-bit RGB
+composite after a contrast stretch or a colour balance, or a SAR image
+requantised to 8 bits. They come from a measured quantity through a transform
+that is not published, often non-linear or different in every image, so no
+`scale` and `offset` recover the quantity. A picture of a sensor's bands keeps
+its `instrument:files` entry, which names the bands it shows. A band with either
+quantity SHOULD NOT set `scale` or `offset`. Derived variables need no
 `quantity` when their band name and unit identify them. `other` marks a
 measured quantity outside the list.
 
@@ -89,6 +100,7 @@ taco.Collection(
             ],
             "s1.tif": [Band("VV", unit="dB", nodata=float("nan"), quantity="sigma0")],
             "dem.tif": [Band("elevation", unit="m", nodata=-32768)],
+            "preview.jpg": [Band(name, quantity="rendered") for name in ("red", "green", "blue")],
         }
     ),
 )

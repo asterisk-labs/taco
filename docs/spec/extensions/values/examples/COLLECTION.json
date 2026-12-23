@@ -16,14 +16,15 @@
   "taco:structure": [
     "landsat.tif",
     "s1.tif",
-    "dem.tif"
+    "dem.tif",
+    "preview.jpg"
   ],
   "taco:metadata": {
     "samples": {},
     "sample": {}
   },
   "taco:extensions": [
-    "https://asterisk.coop/taco/spec/extensions/values/v1.1.0/schema.json"
+    "https://asterisk.coop/taco/spec/extensions/values/v1.2.0/schema.json"
   ],
   "values:files": {
     "landsat.tif": [
@@ -56,6 +57,20 @@
         "band": "elevation",
         "unit": "m",
         "nodata": -32768
+      }
+    ],
+    "preview.jpg": [
+      {
+        "band": "red",
+        "quantity": "rendered"
+      },
+      {
+        "band": "green",
+        "quantity": "rendered"
+      },
+      {
+        "band": "blue",
+        "quantity": "rendered"
       }
     ]
   }

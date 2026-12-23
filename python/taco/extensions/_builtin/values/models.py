@@ -26,6 +26,7 @@ _FIELDS = ("scale", "offset", "unit", "nodata", "quantity")
 # Units do not distinguish every physical quantity.
 _Quantity = Literal[
     "digital-number",
+    "rendered",
     "radiance",
     "toa-reflectance",
     "surface-reflectance",

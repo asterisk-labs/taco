@@ -6,6 +6,15 @@ JavaScript reader are documented here. The format follows
 
 ## Unreleased
 
+### Added
+
+- Values 1.2.0 adds the quantity `rendered` for bands stored as a picture made
+  for viewing, whose values no scale and offset convert to a physical quantity.
+
+### Changed
+
+- Datasets declaring Values 1.1.0 or 1.0.0 remain valid.
+
 ## 0.20.0 - 2026-12-22
 
 ### Added

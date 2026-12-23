@@ -560,6 +560,15 @@ def test_only_values_1_1_0_knows_quantity() -> None:
     assert errors(doc) == []
 
 
+def test_only_values_1_2_0_knows_rendered() -> None:
+    doc = copy.deepcopy(example("values"))
+    doc["taco:extensions"] = [f"{BASE}/values/v1.1.0/schema.json"]
+    assert errors(doc)
+    for band in doc["values:files"]["preview.jpg"]:
+        band.pop("quantity")
+    assert errors(doc) == []
+
+
 def test_only_geoenrich_1_1_0_knows_sources() -> None:
     doc = copy.deepcopy(example("geoenrich"))
     doc["taco:extensions"] = [url.replace("geoenrich/v1.1.0", "geoenrich/v1.0.0") for url in doc["taco:extensions"]]

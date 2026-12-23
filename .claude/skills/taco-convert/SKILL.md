@@ -177,7 +177,7 @@ smallest result:
 | --- | --- |
 | Which files and fields a model reads and which it predicts | `ml` (`ML(inputs=..., targets=...)`) |
 | Sensor and bands of each file, in file order | `instrument` |
-| Scale, offset, unit, nodata and physical quantity of each band | `values` |
+| Scale, offset, unit, nodata and physical quantity of each band; `quantity="rendered"` for a picture made for viewing | `values` |
 | Class code, name and description; codes without ground truth | `labels`, with `nodata=True` on those codes |
 | Geometry columns (boxes, points, polygons) | `annotation` |
 | Train, validation and test | `split`, with `Strategy` for how the authors made them |

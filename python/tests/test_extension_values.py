@@ -16,7 +16,7 @@ from taco.extensions.collection.instrument import Instrument
 from taco.extensions.collection.labels import Label, Labels
 from taco.extensions.collection.values import Band, Values
 
-IDENTIFIER = "https://asterisk.coop/taco/spec/extensions/values/v1.1.0/schema.json"
+IDENTIFIER = "https://asterisk.coop/taco/spec/extensions/values/v1.2.0/schema.json"
 SR = {"scale": 0.0000275, "offset": -0.2, "nodata": 0}
 LANDSAT = [{"band": f"SR_B{index}", **SR} for index in range(1, 8)] + [
     {"band": "ST_B10", "scale": 0.00341802, "offset": 149.0, "unit": "K", "nodata": 0}
@@ -97,7 +97,7 @@ def test_validate_rejects_an_unknown_quantity(tmp_path: Path) -> None:
     assert any("quantity" in message for message in messages)
 
 
-def test_a_new_collection_declares_values_1_1_0(tmp_path: Path) -> None:
+def test_a_new_collection_declares_values_1_2_0(tmp_path: Path) -> None:
     # Listing 1.0.0 by hand would write a quantity that 1.0.0 rejects.
     old = "https://asterisk.coop/taco/spec/extensions/values/v1.0.0/schema.json"
     files = {"s1.tif": [Band("VV", unit="dB", quantity="sigma0")]}
@@ -105,6 +105,28 @@ def test_a_new_collection_declares_values_1_1_0(tmp_path: Path) -> None:
     assert value.extensions == (IDENTIFIER,)
     assert taco.validate(write(tmp_path, value)).ok
     assert value.replace(extensions=[old]).extensions == (IDENTIFIER,)
+
+
+def test_a_rendered_picture_keeps_its_instrument_bands(tmp_path: Path) -> None:
+    # An 8-bit RGB picture of Sentinel-2 bands: Instrument names the bands, Values says
+    # the numbers are a rendering and not reflectance.
+    instrument = Instrument(files={"s2.tif": {"instruments": ["MSI_S2A"], "bands": ["B4", "B3", "B2"]}})
+    files = {"s2.tif": [Band(name, quantity="rendered") for name in ("B4", "B3", "B2")]}
+    path = write(tmp_path, collection(instrument=instrument, values=Values(files=files)))
+    stored = json.loads((path / "COLLECTION.json").read_text())["values:files"]
+    assert stored["s2.tif"] == [{"band": name, "quantity": "rendered"} for name in ("B4", "B3", "B2")]
+    assert taco.validate(path).ok
+    assert Values(**taco.open_dataset(path).collection.metadata["values"]) == Values(files=files)
+
+
+def test_values_1_1_0_still_validates_without_rendered(tmp_path: Path) -> None:
+    files = {"s1.tif": [Band("VV", unit="dB", quantity="sigma0")]}
+    path = write(tmp_path, collection(values=Values(files=files)))
+    old = "https://asterisk.coop/taco/spec/extensions/values/v1.1.0/schema.json"
+    assert edit(path, lambda document: document.update({"taco:extensions": [old]})) == []
+    assert Values(**taco.open_dataset(path).collection.metadata["values"]) == Values(files=files)
+    messages = edit(path, lambda document: document["values:files"]["s1.tif"][0].update(quantity="rendered"))
+    assert any("quantity" in message for message in messages)
 
 
 def test_values_1_0_0_still_validates_without_quantity(tmp_path: Path) -> None:

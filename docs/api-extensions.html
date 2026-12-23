@@ -428,9 +428,10 @@ lima.collection.metadata["annotation"]</code></pre>
       <p>Fields and rules: <a href="spec/extensions/annotation.html">Annotation extension</a>.</p>
 
       <h3 id="values">Values</h3>
-<pre><code class="sig language-python">Values(*, files)
-Band(band, scale=None, offset=None, unit=None, nodata=None, quantity=None)</code></pre>
-      <p>Lists every band of each described file in file order, with optional scale, offset, unit, nodata and quantity. Check nodata before applying <code>physical = stored * scale + offset</code>. Band names must match Instrument when both list a file. For files listed by Labels, set nodata codes there and omit quantity.</p>
+<pre><code class="sig language-python">Values(*, files=None, columns=None)
+Band(band, scale=None, offset=None, unit=None, nodata=None, quantity=None)
+Column(scale=None, offset=None, unit=None, nodata=None, quantity=None)</code></pre>
+      <p>Lists every band of each described file in file order, with optional scale, offset, unit, nodata and quantity. Check nodata before applying <code>physical = stored * scale + offset</code>. Band names must match Instrument when both list a file. For files listed by Labels, set nodata codes there and omit quantity. <code>columns</code> gives the same keys, without a band name, for numeric metadata fields.</p>
 <pre><code class="language-python">from taco.extensions.collection.values import Band, Values
 
 contract = taco.Contract(structure=["landsat.tif"])

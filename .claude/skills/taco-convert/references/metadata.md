@@ -74,6 +74,7 @@ print(dataset.read().slice(0, 3).to_pylist())
 | Namespace | A field for users in `release:`, or one namespace that mixes topics | One namespace per topic: `scene:`, `quality:`, `acquisition:` |
 | Empty or constant | A column of your own that is null in every row, or holds one value across the release | Move it to the collection, so that the check can still rebuild the index |
 | Codes | An integer column whose values are classes | `Labels(columns={"scene:landcover": {1: Label("forest"), 2: Label("water")}})` |
+| Unit | A number with a unit, such as a regression target, with the unit only in its description | `Values(columns={"scene:cloud_cover": Column(unit="%")})` |
 
 Each pass writes the samples again, runs `taco.validate` and inspects them. Stop when
 a pass changes nothing, or after the third, and tell the user what is left.

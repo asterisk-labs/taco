@@ -413,7 +413,10 @@ INVALID: dict[str, tuple[str, Callable[[dict[str, Any]], Any]]] = {
     ),
     # Values
     "values not listed": ("values", without_extension("values")),
-    "values files missing": ("values", drop("values:files")),
+    "values files and columns missing": (
+        "values",
+        lambda d: [d.pop("values:files"), d.pop("values:columns")],
+    ),
     "values files empty": ("values", lambda d: d.update({"values:files": {}})),
     "values file without bands": ("values", lambda d: d["values:files"].update({"dem.tif": []})),
     "values file as an object": (
@@ -433,6 +436,10 @@ INVALID: dict[str, tuple[str, Callable[[dict[str, Any]], Any]]] = {
     ),
     "values extra key": ("values", lambda d: d["values:files"]["dem.tif"][0].update(gsd=30)),
     "values unknown quantity": ("values", lambda d: d["values:files"]["dem.tif"][0].update(quantity="L2A")),
+    "values columns empty": ("values", lambda d: d.update({"values:columns": {}})),
+    "values empty column": ("values", lambda d: d["values:columns"].update({"scene:biomass": {}})),
+    "values column with a band": ("values", lambda d: d["values:columns"]["scene:cropland"].update(band="x")),
+    "values column without a namespace": ("values", lambda d: d["values:columns"].update({"cropland": {"unit": "%"}})),
     "unknown values field": ("values", lambda d: d.update({"values:bands": []})),
     "values level field": (
         "values",
@@ -557,6 +564,25 @@ def test_only_values_1_1_0_knows_quantity() -> None:
     for bands in doc["values:files"].values():
         for band in bands:
             band.pop("quantity", None)
+    doc.pop("values:columns")
+    assert errors(doc) == []
+
+
+def test_values_may_hold_only_columns() -> None:
+    doc = copy.deepcopy(example("values"))
+    doc.pop("values:files")
+    assert errors(doc) == []
+    doc.pop("values:columns")
+    assert errors(doc)
+
+
+def test_only_values_1_2_0_knows_rendered() -> None:
+    doc = copy.deepcopy(example("values"))
+    doc["taco:extensions"] = [f"{BASE}/values/v1.1.0/schema.json"]
+    assert errors(doc)
+    for band in doc["values:files"]["preview.jpg"]:
+        band.pop("quantity")
+    doc.pop("values:columns")
     assert errors(doc) == []
 
 

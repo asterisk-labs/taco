@@ -45,6 +45,15 @@ described, in the `values` extension:
 Values(files={"dem.rumi": [Band("elevation", unit="m", nodata=-32768)]})
 ```
 
+A rendered picture (an 8-bit RGB JPEG, a stretched quick-look) gets
+`quantity="rendered"` on each band, so no reader takes its values for a measurement.
+If the release says which sensor bands it shows (Sentinel-2 B4, B3 and B2), it keeps
+those bands in `instrument` too:
+
+```python
+Values(files={"photo.jpg": [Band(name, quantity="rendered") for name in ("red", "green", "blue")]})
+```
+
 ## A fact that no field holds
 
 First decide what the fact is for.

@@ -51,7 +51,7 @@ import taco
 from taco.extensions.collection.instrument import Instrument
 from taco.extensions.collection.labels import Label, Labels
 from taco.extensions.collection.ml import ML
-from taco.extensions.collection.values import Band, Values
+from taco.extensions.collection.values import Band, Column, Values
 from taco.extensions.sample.geoenrich import GeoEnrich
 from taco.extensions.sample.majortom import MajorTOM
 from taco.extensions.sample.rumi import Rumi
@@ -255,7 +255,12 @@ def convert(release: Path, output: Path, scratch: Path, geoenrich: bool = True) 
         split=Strategy(strategy="unknown"),
         instrument=Instrument(files={"image.rumi": {"instruments": ["MSI_S2A", "MSI_S2B"], "bands": BANDS}}),
         values=Values(
-            files={"image.rumi": [Band(b, scale=0.0001, nodata=0, quantity="surface-reflectance") for b in BANDS]}
+            files={
+                "image.rumi": [Band(b, scale=0.0001, nodata=0, quantity="surface-reflectance") for b in BANDS],
+                # The preview is a stretched 8-bit picture: no scale gives reflectance back.
+                "photo.jpg": [Band(name, quantity="rendered") for name in ("red", "green", "blue")],
+            },
+            columns={"scene:cloud_cover": Column(unit="%")},
         ),
         labels=Labels(
             files={"mask.rumi": {0: Label("land"), 1: Label("water"), 255: Label("not labelled", nodata=True)}}

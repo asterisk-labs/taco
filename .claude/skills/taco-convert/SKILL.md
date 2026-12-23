@@ -177,7 +177,8 @@ smallest result:
 | --- | --- |
 | Which files and fields a model reads and which it predicts | `ml` (`ML(inputs=..., targets=...)`) |
 | Sensor and bands of each file, in file order | `instrument` |
-| Scale, offset, unit, nodata and physical quantity of each band | `values` |
+| Scale, offset, unit, nodata and physical quantity of each band; `quantity="rendered"` for a picture made for viewing | `values` |
+| Unit, scale and nodata of a numeric metadata field (a regression target, an angle, a percentage) | `values`, as `columns={"scene:cloud_cover": Column(unit="%")}` |
 | Class code, name and description; codes without ground truth | `labels`, with `nodata=True` on those codes |
 | Geometry columns (boxes, points, polygons) | `annotation` |
 | Train, validation and test | `split`, with `Strategy` for how the authors made them |
@@ -227,7 +228,7 @@ each optional file), and read them as a user would, with `taco.open_dataset`,
   collection;
 - has its real type: times are `timestamp[us, UTC]`, and no string holds a number or
   a date;
-- has a description that names its unit and its source;
+- has a description that names its unit and its source, and, for a number with a unit, an entry in `values:columns`;
 - sits in a namespace named after its topic (`scene:cloud_cover`), while `release:`
   holds only what the check needs.
 

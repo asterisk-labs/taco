@@ -72,15 +72,16 @@
       <h1>Values Extension</h1>
 <ul class="list">
 <li><strong>Title:</strong> Values</li>
-<li><strong>Identifier:</strong> <code>https://asterisk.coop/taco/spec/extensions/values/v1.1.0/schema.json</code></li>
+<li><strong>Identifier:</strong> <code>https://asterisk.coop/taco/spec/extensions/values/v1.2.0/schema.json</code></li>
 <li><strong>Namespace:</strong> <code>values</code></li>
 <li><strong>Scope:</strong> Collection</li>
 <li><strong>Maturity:</strong> Proposal</li>
 <li><strong>Owner:</strong> Asterisk Labs</li>
 </ul>
-<p><a href="values/v1.1.0/schema.json">JSON Schema</a> · <a href="values/examples/COLLECTION.json">Example</a> · <a href="values/v1.0.0/schema.json">Version 1.0.0</a></p>
-<p>Values records each band's scale, offset, unit, nodata and optional quantity. Apply
-<code>physical = stored * scale + offset</code> after checking for nodata.</p>
+<p><a href="values/v1.2.0/schema.json">JSON Schema</a> · <a href="values/examples/COLLECTION.json">Example</a> · <a href="values/v1.1.0/schema.json">Version 1.1.0</a> · <a href="values/v1.0.0/schema.json">Version 1.0.0</a></p>
+<p>Values records each band's scale, offset, unit, nodata and optional quantity, and
+the same keys for numeric metadata fields. Apply <code>physical = stored * scale + offset</code>
+after checking for nodata.</p>
 <h2 class="part" id="collection-fields">Collection fields</h2>
 <table class="spec">
 <thead>
@@ -96,6 +97,11 @@
 <td>object</td>
 <td>For each structure declaration, its bands in file order</td>
 </tr>
+<tr>
+<td><code>values:columns</code></td>
+<td>object</td>
+<td>For each numeric metadata field, how to read its values</td>
+</tr>
 </tbody>
 </table>
 <pre><code class="language-json">&quot;values:files&quot;: {
@@ -108,7 +114,12 @@
     {&quot;band&quot;: &quot;VV&quot;, &quot;unit&quot;: &quot;dB&quot;, &quot;nodata&quot;: &quot;nan&quot;, &quot;quantity&quot;: &quot;sigma0&quot;},
     {&quot;band&quot;: &quot;VH&quot;, &quot;unit&quot;: &quot;dB&quot;, &quot;nodata&quot;: &quot;nan&quot;, &quot;quantity&quot;: &quot;sigma0&quot;}
   ],
-  &quot;dem.tif&quot;: [{&quot;band&quot;: &quot;elevation&quot;, &quot;unit&quot;: &quot;m&quot;, &quot;nodata&quot;: -32768}]
+  &quot;dem.tif&quot;: [{&quot;band&quot;: &quot;elevation&quot;, &quot;unit&quot;: &quot;m&quot;, &quot;nodata&quot;: -32768}],
+  &quot;preview.jpg&quot;: [
+    {&quot;band&quot;: &quot;red&quot;, &quot;quantity&quot;: &quot;rendered&quot;},
+    {&quot;band&quot;: &quot;green&quot;, &quot;quantity&quot;: &quot;rendered&quot;},
+    {&quot;band&quot;: &quot;blue&quot;, &quot;quantity&quot;: &quot;rendered&quot;}
+  ]
 }
 </code></pre>
 <table class="spec">
@@ -148,7 +159,7 @@
 <tr>
 <td><code>quantity</code></td>
 <td>string</td>
-<td>Optional physical quantity: <code>digital-number</code>, <code>radiance</code>, <code>toa-reflectance</code>, <code>surface-reflectance</code>, <code>sigma0</code>, <code>gamma0</code>, <code>beta0</code>, <code>brightness-temperature</code>, <code>surface-temperature</code> or <code>other</code></td>
+<td>Optional physical quantity: <code>digital-number</code>, <code>rendered</code>, <code>radiance</code>, <code>toa-reflectance</code>, <code>surface-reflectance</code>, <code>sigma0</code>, <code>gamma0</code>, <code>beta0</code>, <code>brightness-temperature</code>, <code>surface-temperature</code> or <code>other</code></td>
 </tr>
 </tbody>
 </table>
@@ -165,19 +176,37 @@ other integer MUST be a number.</p>
 <p><code>quantity</code> names what the physical values measure. It distinguishes quantities
 that share a unit. Top-of-atmosphere and surface reflectance are both unitless,
 and sigma0, gamma0 and beta0 may all be in dB. <code>digital-number</code> means the
-stored values are sensor counts without a published conversion. A band with
-this quantity SHOULD NOT set <code>scale</code> or <code>offset</code>. Derived variables need no
+stored values are sensor counts without a published conversion. <code>rendered</code>
+means the stored values are a picture made for viewing, such as an 8-bit RGB
+composite after a contrast stretch or a colour balance, or a SAR image
+requantised to 8 bits. They come from a measured quantity through a transform
+that is not published, often non-linear or different in every image, so no
+<code>scale</code> and <code>offset</code> recover the quantity. A picture of a sensor's bands keeps
+its <code>instrument:files</code> entry, which names the bands it shows. A band with either
+quantity SHOULD NOT set <code>scale</code> or <code>offset</code>. Derived variables need no
 <code>quantity</code> when their band name and unit identify them. <code>other</code> marks a
 measured quantity outside the list.</p>
 <p>If <code>values:files</code> and <code>instrument:files</code> both list a file, their band names and
 order MUST match.</p>
 <p>If <code>labels:files</code> lists a file, <code>values:files</code> MUST NOT set <code>nodata</code> or <code>quantity</code> for it.
 Mark codes without ground truth in <a href="labels.html">Labels</a>.</p>
-<p>The writer and <code>taco.validate()</code> check agreement with Instrument and Labels.</p>
+<p>A dataset MUST store <code>values:files</code>, <code>values:columns</code>, or both, and neither may be empty.</p>
+<pre><code class="language-json">&quot;values:columns&quot;: {
+  &quot;scene:biomass&quot;: {&quot;unit&quot;: &quot;Mg ha-1&quot;, &quot;nodata&quot;: -9999},
+  &quot;scene:cropland&quot;: {&quot;unit&quot;: &quot;%&quot;}
+}
+</code></pre>
+<p>Each key of <code>values:columns</code> MUST be a field in <code>taco:metadata</code>, at one or more
+levels, that stores numbers or lists of numbers. Its entry takes the keys of a
+band except <code>band</code>, at least one of them, with the same meaning. They apply to
+every value of the field, and to each element of a list. If <code>labels:columns</code>
+lists a field, <code>values:columns</code> MUST NOT set <code>nodata</code> or <code>quantity</code> for it.</p>
+<p>The writer and <code>taco.validate()</code> check agreement with Instrument and Labels, and
+that each column is a numeric metadata field.</p>
 <h2 class="part" id="level-fields">Level fields</h2>
 <p>None.</p>
 <h2 class="part" id="writer">Writer</h2>
-<pre><code class="language-python">from taco.extensions.collection.values import Band, Values
+<pre><code class="language-python">from taco.extensions.collection.values import Band, Column, Values
 
 taco.Collection(
     ...,
@@ -189,11 +218,13 @@ taco.Collection(
             ],
             &quot;s1.tif&quot;: [Band(&quot;VV&quot;, unit=&quot;dB&quot;, nodata=float(&quot;nan&quot;), quantity=&quot;sigma0&quot;)],
             &quot;dem.tif&quot;: [Band(&quot;elevation&quot;, unit=&quot;m&quot;, nodata=-32768)],
-        }
+            &quot;preview.jpg&quot;: [Band(name, quantity=&quot;rendered&quot;) for name in (&quot;red&quot;, &quot;green&quot;, &quot;blue&quot;)],
+        },
+        columns={&quot;scene:biomass&quot;: Column(unit=&quot;Mg ha-1&quot;, nodata=-9999), &quot;scene:cropland&quot;: Column(unit=&quot;%&quot;)},
     ),
 )
 </code></pre>
-<p>A band may also be a dictionary with the same keys. <code>nodata=float(&quot;nan&quot;)</code> is stored as <code>&quot;nan&quot;</code>, and <code>nodata=2**64 - 1</code> as <code>&quot;18446744073709551615&quot;</code>.</p>
+<p>A band or a column may also be a dictionary with the same keys. <code>nodata=float(&quot;nan&quot;)</code> is stored as <code>&quot;nan&quot;</code>, and <code>nodata=2**64 - 1</code> as <code>&quot;18446744073709551615&quot;</code>.</p>
 
     </article>
 

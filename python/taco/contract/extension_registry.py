@@ -54,7 +54,7 @@ BUILTINS = {
         Builtin("ml", "1.1.0", ("ml",)),
         Builtin("scientific", "1.0.0", ("scientific",)),
         Builtin("annotation", "1.1.0", ("annotation",), ("1.0.0",)),
-        Builtin("values", "1.1.0", ("values",), ("1.0.0",), collection_check=True),
+        Builtin("values", "1.2.0", ("values",), ("1.1.0", "1.0.0"), collection_check=True),
     )
 }
 OWNERS = {namespace: builtin.identifier for builtin in BUILTINS.values() for namespace in builtin.namespaces}

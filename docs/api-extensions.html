@@ -364,15 +364,17 @@ True</code></pre>
       <p>Fields and rules: <a href="spec/extensions/labels.html">Labels extension</a>.</p>
 
       <h3 id="ml">ML</h3>
-<pre><code class="sig language-python">ML(*, inputs=[], targets=[])</code></pre>
-      <p>Which structure declarations or metadata fields a model reads and which it predicts. Inputs, targets or both, and no entry in both lists. An unlabelled dataset, such as a pretraining set, gives inputs only.</p>
+<pre><code class="sig language-python">ML(*, inputs=[], targets=[], names={}, tasks={})</code></pre>
+      <p>Which structure declarations or metadata fields a model reads and which it predicts. Inputs, targets or both, and no entry in both lists. An unlabelled dataset, such as a pretraining set, gives inputs only. <code>names</code>, if given, gives every entry a short name of letters, digits and underscores, such as <code>flood</code> for <code>mask.tif</code>. <code>tasks</code> gives the task an entry serves when <code>tasks</code> of the collection lists several: one of those, or a metadata field holding each sample's task.</p>
 <pre><code class="language-python">from taco.extensions.collection.ml import ML
 
 contract = taco.Contract(structure=["s2.tif", "mask.tif"])
 pair = [taco.Sample(id="lima-a", assets=[taco.Asset(b"a", path="s2.tif"), taco.Asset(b"m", path="mask.tif")])]
-lima = build("ml.zip", contract, pair, tasks=["semantic-segmentation"], ml=ML(inputs=["s2.tif"], targets=["mask.tif"]))
+names = {"s2.tif": "s2", "mask.tif": "flood"}
+ml = ML(inputs=["s2.tif"], targets=["mask.tif"], names=names)
+lima = build("ml.zip", contract, pair, tasks=["semantic-segmentation"], ml=ml)
 lima.collection.metadata["ml"]</code></pre>
-<pre class="output"><code>{'inputs': ['s2.tif'], 'targets': ['mask.tif']}</code></pre>
+<pre class="output"><code>{'inputs': ['s2.tif'], 'targets': ['mask.tif'], 'names': {'s2.tif': 's2', 'mask.tif': 'flood'}}</code></pre>
       <p>Fields and rules: <a href="spec/extensions/ml.html">ML extension</a>.</p>
 
       <h3 id="scientific">Scientific</h3>

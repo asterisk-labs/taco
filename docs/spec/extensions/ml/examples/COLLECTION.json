@@ -18,19 +18,36 @@
     "mask.tif"
   ],
   "taco:metadata": {
-    "samples": {},
+    "samples": {
+      "scene:category": {
+        "type": "string",
+        "nullable": false,
+        "description": "Land-cover class of the scene"
+      }
+    },
     "sample": {}
   },
   "taco:extensions": [
-    "https://asterisk.coop/taco/spec/extensions/ml/v1.1.0/schema.json"
+    "https://asterisk.coop/taco/spec/extensions/ml/v1.2.0/schema.json"
   ],
   "tasks": [
-    "segmentation"
+    "semantic-segmentation",
+    "scene-classification"
   ],
   "ml:inputs": [
     "s2.tif"
   ],
   "ml:targets": [
-    "mask.tif"
-  ]
+    "mask.tif",
+    "scene:category"
+  ],
+  "ml:names": {
+    "s2.tif": "s2",
+    "mask.tif": "land_cover",
+    "scene:category": "scene"
+  },
+  "ml:tasks": {
+    "mask.tif": "semantic-segmentation",
+    "scene:category": "scene-classification"
+  }
 }

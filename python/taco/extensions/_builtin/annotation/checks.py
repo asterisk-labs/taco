@@ -10,7 +10,7 @@ import pyarrow.compute as pc
 from ....contract.extension_registry import BUILTINS
 from ....contract.naming import RELATIVE_PATH
 from ....contract.structure import parse_leaf
-from .models import problems, sequence_level
+from .models import _shape, problems, sequence_level
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from ....container.view import DatasetView
@@ -44,8 +44,60 @@ def _stray_geometries(dataset: DatasetView, name: str, file: str) -> list[tuple[
     return [("extensions", f"{level}: {name} has geometries on {stray[0]!r}, outside {file!r}")]
 
 
+def _geometry_count(value: Any, several: bool) -> int:
+    if value is None:
+        return 0
+    return len(value) if several else 1
+
+
+def _text_mismatch(geometries: Any, texts: Any, positions: Any, several: bool, indexed: bool) -> str | None:
+    """Why one row's texts or text positions do not fit its geometries, if they do not."""
+    count = _geometry_count(geometries, several)
+    if not indexed:
+        # Without text_index, a row with several geometries holds one text per geometry.
+        if several and count != (0 if texts is None else len(texts)):
+            return "one text per geometry"
+        return None
+    if count == 0:
+        return None
+    items = 0 if texts is None else len(texts)
+    wanted = positions if several else [positions]
+    if wanted is None or len(wanted) != count:
+        return "one text position per geometry"
+    if any(position is None or not 0 <= position < items for position in wanted):
+        return "text positions within its texts"
+    return None
+
+
+def _text_rows(dataset: DatasetView, name: str, geometry: dict[str, Any]) -> list[tuple[str, str]]:
+    """Report rows whose texts or text positions do not match their geometries."""
+    texts = geometry.get("texts")
+    index = geometry.get("text_index")
+    if not isinstance(texts, str) or not (index is None or isinstance(index, str)):
+        return []
+    issues = []
+    for level in [level for level, fields in dataset.contract.metadata.items() if name in fields]:
+        table = dataset.tables.get(level)
+        needed = [name, texts, *([index] if index else [])]
+        # Contract and schema checks report missing columns and wrong types.
+        if table is None or any(column not in table.column_names for column in needed):
+            continue
+        depth, _, _ = _shape(table.column(name).type)
+        several = depth == 2
+        positions = table.column(index).to_pylist() if index else [None] * table.num_rows
+        paths = table.column(RELATIVE_PATH).to_pylist() if RELATIVE_PATH in table.column_names else None
+        rows = zip(table.column(name).to_pylist(), table.column(texts).to_pylist(), positions, strict=True)
+        for row, (geometries, items, wanted) in enumerate(rows):
+            problem = _text_mismatch(geometries, items, wanted, several, index is not None)
+            if problem is not None:
+                where = paths[row] if paths else f"row {row}"
+                issues.append(("extensions", f"{level}: {name} needs {problem} in {texts!r}, at {where}"))
+                break
+    return issues
+
+
 def check_dataset(dataset: DatasetView) -> list[tuple[str, str]]:
-    """Check annotation contracts and sequence rows."""
+    """Check annotation contracts, sequence rows and the texts of each row."""
     document = dataset.collection_json
     columns = document.get("annotation:columns")
     if not isinstance(columns, dict):
@@ -56,6 +108,9 @@ def check_dataset(dataset: DatasetView) -> list[tuple[str, str]]:
     issues = [("extensions", problem) for problem in problems(columns, contract.structure, contract.metadata)]
     declared: Any = document.get("taco:extensions")
     old = isinstance(declared, list) and _FIXED_ONLY in declared
+    if not issues:
+        for name, geometry in columns.items():
+            issues += _text_rows(dataset, name, geometry)
     for name, geometry in columns.items():
         file = geometry.get("file")
         if not isinstance(file, str) or "*" not in file or file not in contract.structure:

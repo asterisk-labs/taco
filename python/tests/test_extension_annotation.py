@@ -55,7 +55,7 @@ def test_columns_are_stored_and_read_back(tmp_path: Path) -> None:
     assert json.loads((path / "COLLECTION.json").read_text())["annotation:columns"] == columns
     assert taco.validate(path).ok
     loaded = taco.open_dataset(path).collection
-    assert loaded.extensions == ("https://asterisk.coop/taco/spec/extensions/annotation/v1.1.0/schema.json",)
+    assert loaded.extensions == ("https://asterisk.coop/taco/spec/extensions/annotation/v1.2.0/schema.json",)
     assert Annotation(**loaded.metadata["annotation"]) == Annotation(columns=columns)
 
 
@@ -345,3 +345,124 @@ def test_polygons_and_corners_have_their_own_formats() -> None:
         shapes({"shapes:pentagon": polygon})
     with pytest.raises(CollectionError, match=re.escape("holds 8 numbers per geometry, xy has 2")):
         shapes({"shapes:quads": {**corners, "format": "xy"}})
+
+
+class Grounded(BaseModel):
+    boxes: Annotated[list[list[float]], pa.list_(pa.field("item", pa.list_(pa.float32(), 4), nullable=False))]
+    sentences: list[str]
+    sentence: Annotated[list[int], pa.list_(pa.int32())]
+    expression: list[str]
+
+
+GROUNDED = Grounded(
+    boxes=[[10, 20, 64, 80], [0, 0, 5, 5], [7, 7, 9, 9]],
+    sentences=["Two red cars on the left", "No box for this one", "A small shed"],
+    sentence=[0, 0, 2],
+    expression=["the left red car", "the other red car", "the shed"],
+)
+
+
+def grounded(columns: dict[str, Any], row: Grounded = GROUNDED) -> tuple[taco.Collection, Grounded]:
+    value = taco.Collection(
+        contract=taco.Contract(structure=["image.png"], metadata=[taco.Level("samples", ground=Grounded)]),
+        id="annotation",
+        description="Annotation",
+        licenses=["MIT"],
+        providers=["me"],
+        annotation=Annotation(columns=columns),
+    )
+    return value, row
+
+
+def write_grounded(tmp_path: Path, value: taco.Collection, row: Grounded) -> Path:
+    path = tmp_path / "dataset"
+    with taco.open_writer(value, path) as writer:
+        writer.add(taco.Sample(id="a", assets=[taco.Asset(b"x", path="image.png")], metadata=taco.Metadata(ground=row)))
+        writer.run()
+    return path
+
+
+GROUND_BOXES = {"format": "xyxy", "coordinates": "pixel", "file": "image.png"}
+
+
+@pytest.mark.parametrize(
+    "texts",
+    [
+        {"texts": "ground:sentences", "text_index": "ground:sentence"},
+        {"texts": "ground:expression"},
+    ],
+)
+def test_geometries_name_the_texts_they_ground(tmp_path: Path, texts: dict[str, str]) -> None:
+    columns = {"ground:boxes": {**GROUND_BOXES, **texts}}
+    path = write_grounded(tmp_path, *grounded(columns))
+    assert json.loads((path / "COLLECTION.json").read_text())["annotation:columns"] == columns
+    assert taco.validate(path).ok
+    assert Annotation(**taco.open_dataset(path).collection.metadata["annotation"]) == Annotation(columns=columns)
+
+
+def test_text_index_needs_texts() -> None:
+    with pytest.raises(ValidationError, match="text_index needs texts"):
+        Annotation(columns={"ground:boxes": {**GROUND_BOXES, "text_index": "ground:sentence"}})
+
+
+@pytest.mark.parametrize(
+    ("texts", "message"),
+    [
+        ({"texts": "ground:missing"}, "annotation texts 'ground:missing' of 'ground:boxes' are not a field at samples"),
+        (
+            {"texts": "ground:sentence"},
+            "annotation texts 'ground:sentence' of 'ground:boxes' must store a list of strings",
+        ),
+        (
+            {"texts": "ground:sentences", "text_index": "ground:expression"},
+            "annotation text_index 'ground:expression' of 'ground:boxes' must store a list of integers",
+        ),
+        (
+            {"texts": "ground:sentences", "text_index": "ground:missing"},
+            "annotation text_index 'ground:missing' of 'ground:boxes' is not a field at samples",
+        ),
+    ],
+)
+def test_texts_must_fit_the_contract(texts: dict[str, str], message: str) -> None:
+    with pytest.raises(CollectionError, match=re.escape(message)):
+        grounded({"ground:boxes": {**GROUND_BOXES, **texts}})
+
+
+@pytest.mark.parametrize(
+    ("texts", "row", "message"),
+    [
+        (
+            {"texts": "ground:expression"},
+            GROUNDED.model_copy(update={"expression": ["only one"]}),
+            "needs one text per geometry in 'ground:expression'",
+        ),
+        (
+            {"texts": "ground:sentences", "text_index": "ground:sentence"},
+            GROUNDED.model_copy(update={"sentence": [0, 1]}),
+            "needs one text position per geometry in 'ground:sentences'",
+        ),
+        (
+            {"texts": "ground:sentences", "text_index": "ground:sentence"},
+            GROUNDED.model_copy(update={"sentence": [0, 1, 3]}),
+            "needs text positions within its texts in 'ground:sentences'",
+        ),
+    ],
+)
+def test_validate_reports_rows_whose_texts_do_not_fit(
+    tmp_path: Path, texts: dict[str, str], row: Grounded, message: str
+) -> None:
+    path = write_grounded(tmp_path, *grounded({"ground:boxes": {**GROUND_BOXES, **texts}}, row))
+    assert any(message in issue.message for issue in taco.validate(path).errors)
+
+
+def test_annotation_1_1_0_rejects_texts(tmp_path: Path) -> None:
+    columns = {"ground:boxes": {**GROUND_BOXES, "texts": "ground:expression"}}
+    path = write_grounded(tmp_path, *grounded(columns))
+    file = path / "COLLECTION.json"
+    document = json.loads(file.read_text())
+    document["taco:extensions"] = ["https://asterisk.coop/taco/spec/extensions/annotation/v1.1.0/schema.json"]
+    file.write_text(json.dumps(document))
+    assert not taco.validate(path).ok
+    document["annotation:columns"]["ground:boxes"].pop("texts")
+    file.write_text(json.dumps(document))
+    assert taco.validate(path).ok

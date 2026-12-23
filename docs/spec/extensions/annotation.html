@@ -72,15 +72,16 @@
       <h1>Annotation Extension</h1>
 <ul class="list">
 <li><strong>Title:</strong> Annotation</li>
-<li><strong>Identifier:</strong> <code>https://asterisk.coop/taco/spec/extensions/annotation/v1.1.0/schema.json</code></li>
+<li><strong>Identifier:</strong> <code>https://asterisk.coop/taco/spec/extensions/annotation/v1.2.0/schema.json</code></li>
 <li><strong>Namespace:</strong> <code>annotation</code></li>
 <li><strong>Scope:</strong> Collection</li>
 <li><strong>Maturity:</strong> Proposal</li>
 <li><strong>Owner:</strong> Asterisk Labs</li>
 </ul>
-<p><a href="annotation/v1.1.0/schema.json">JSON Schema</a> · <a href="annotation/examples/COLLECTION.json">Example</a> · <a href="annotation/v1.0.0/schema.json">Version 1.0.0</a></p>
+<p><a href="annotation/v1.2.0/schema.json">JSON Schema</a> · <a href="annotation/examples/COLLECTION.json">Example</a> · <a href="annotation/v1.1.0/schema.json">Version 1.1.0</a> · <a href="annotation/v1.0.0/schema.json">Version 1.0.0</a></p>
 <p>Annotation describes boxes, rotated boxes, points and polygons in metadata
-columns: their number layout, pixel or normalized coordinates, and reference file.</p>
+columns: their number layout, pixel or normalized coordinates, reference file,
+and the texts they ground. Version 1.1.0 has no <code>texts</code> or <code>text_index</code>.</p>
 <h2 class="part" id="collection-fields">Collection fields</h2>
 <table class="spec">
 <thead>
@@ -141,6 +142,14 @@ columns: their number layout, pixel or normalized coordinates, and reference fil
 <tr>
 <td><code>classes</code></td>
 <td>Optional field holding the class code of each geometry</td>
+</tr>
+<tr>
+<td><code>texts</code></td>
+<td>Optional field holding the texts the geometries ground, such as referring expressions or sentences</td>
+</tr>
+<tr>
+<td><code>text_index</code></td>
+<td>Optional field holding, for each geometry, the position in <code>texts</code> of the text it grounds; requires <code>texts</code></td>
 </tr>
 </tbody>
 </table>
@@ -250,6 +259,28 @@ its format; polygons need an even length of at least 6. When given, <code>classe
 MUST be a field at the same levels, with one integer per geometry or a list of
 integers matched by position. Its codes SHOULD be named in <code>labels:columns</code>.
 <code>taco.validate()</code> checks field types, not the stored numbers.</p>
+<p><code>texts</code> links each geometry to the text it grounds, as in visual grounding and
+referring expression datasets, where an image comes with several expressions
+and each points at its own objects. Without <code>text_index</code>, geometry <em>i</em> grounds
+text <em>i</em>: <code>texts</code> MUST be a field at the same levels with one string per
+geometry, or a list of strings matched by position. With <code>text_index</code>, <code>texts</code>
+MUST store a list of strings on each row, and <code>text_index</code> MUST be a field at
+the same levels with one integer per geometry, or a list of integers matched by
+position. Each integer is a zero-based position in that row's <code>texts</code>, so
+several geometries may ground one text and a text may ground none.
+<code>taco.validate()</code> checks that each row has one text, or one position within
+its texts, per geometry.</p>
+<pre><code class="language-json">&quot;objects:boxes&quot;: {
+  &quot;format&quot;: &quot;xyxy&quot;,
+  &quot;coordinates&quot;: &quot;pixel&quot;,
+  &quot;file&quot;: &quot;image.png&quot;,
+  &quot;texts&quot;: &quot;objects:expressions&quot;,
+  &quot;text_index&quot;: &quot;objects:expression&quot;
+}
+</code></pre>
+<p>A row with the expressions <code>[&quot;two red cars on the left&quot;, &quot;the shed&quot;]</code> and three
+boxes stores <code>[0, 0, 1]</code> in <code>objects:expression</code>: the first two boxes are the
+red cars and the third is the shed.</p>
 <h2 class="part" id="level-fields">Level fields</h2>
 <p>None.</p>
 <h2 class="part" id="writer">Writer</h2>
@@ -269,7 +300,7 @@ taco.Collection(
     ),
 )
 </code></pre>
-<p>The writer checks the columns, their types and <code>file</code> against the contract.</p>
+<p>The writer checks the columns, their types, <code>file</code>, <code>texts</code> and <code>text_index</code> against the contract.</p>
 
     </article>
 

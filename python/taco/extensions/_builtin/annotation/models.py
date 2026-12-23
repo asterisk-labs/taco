@@ -60,11 +60,15 @@ class Geometry(BaseModel):
     file: _Text
     angle: Angle | None = None
     classes: _Field | None = None
+    texts: _Field | None = None
+    text_index: _Field | None = None
 
     @model_validator(mode="after")
     def _consistent(self) -> Geometry:
         if (self.format == "cxcywha") != (self.angle is not None):
             raise ValueError("angle is required with cxcywha and only with it")
+        if self.text_index is not None and self.texts is None:
+            raise ValueError("text_index needs texts")
         return self
 
     @model_serializer(mode="plain")
@@ -75,6 +79,8 @@ class Geometry(BaseModel):
             "file": self.file,
             "angle": None if self.angle is None else self.angle.model_dump(),
             "classes": self.classes,
+            "texts": self.texts,
+            "text_index": self.text_index,
         }
         return {key: value for key, value in values.items() if value is not None}
 
@@ -99,13 +105,48 @@ def _wrong_size(form: Any, size: int | None) -> str | None:
     return None if size == SIZES[form] else str(SIZES[form])
 
 
+def _is_text(dtype: pa.DataType) -> bool:
+    return bool(pa.types.is_string(dtype) or pa.types.is_large_string(dtype))
+
+
+def _text_problems(
+    name: str, geometry: Mapping[str, Any], level: str, depth: int, fields: Mapping[str, Any]
+) -> list[str]:
+    """Check the text items a geometry column grounds, and the position of each geometry's item."""
+    texts = geometry.get("texts")
+    index = geometry.get("text_index")
+    if not isinstance(texts, str):
+        return []
+    if texts not in fields:
+        return [f"annotation texts {texts!r} of {name!r} are not a field at {level}"]
+    found = []
+    items, leaf, _ = _shape(parse_type(fields[texts].type))
+    if index is None:
+        # Without text_index, geometry i grounds text i: one text per geometry, as for classes.
+        if items != depth - 1 or not _is_text(leaf):
+            wanted = "a string" if depth == 1 else "a list of strings"
+            found.append(f"annotation texts {texts!r} of {name!r} must store {wanted} at {level}")
+        return found
+    if items != 1 or not _is_text(leaf):
+        found.append(f"annotation texts {texts!r} of {name!r} must store a list of strings at {level}")
+    if not isinstance(index, str):
+        return found
+    if index not in fields:
+        return [*found, f"annotation text_index {index!r} of {name!r} is not a field at {level}"]
+    positions, leaf, _ = _shape(parse_type(fields[index].type))
+    if positions != depth - 1 or not pa.types.is_integer(leaf):
+        wanted = "an integer" if depth == 1 else "a list of integers"
+        found.append(f"annotation text_index {index!r} of {name!r} must store {wanted} at {level}")
+    return found
+
+
 def sequence_level(file: str) -> str:
     """Return the metadata level for a sequence's files (SPEC 5.4)."""
     return "/".join(("sample", *file.split("/")[:-1]))
 
 
 def problems(columns: Mapping[str, Any], structure: Any, metadata: Mapping[str, Mapping[str, Any]]) -> list[str]:
-    """Check annotated columns against the contract: files, column types and class columns."""
+    """Check annotated columns against the contract: files, column types, class and text columns."""
     found = []
     for name, geometry in columns.items():
         file = geometry.get("file")
@@ -140,6 +181,7 @@ def problems(columns: Mapping[str, Any], structure: Any, metadata: Mapping[str, 
             wanted = _wrong_size(form, size)
             if wanted is not None:
                 found.append(f"annotation column {name!r} holds {size} numbers per geometry, {form} has {wanted}")
+            found += _text_problems(name, geometry, level, depth, metadata[level])
             if not isinstance(classes, str):
                 continue
             if classes not in metadata[level]:
@@ -154,7 +196,7 @@ def problems(columns: Mapping[str, Any], structure: Any, metadata: Mapping[str, 
 
 
 class Annotation(BaseModel):
-    """The geometry columns of a dataset: their format, coordinates, file and class codes."""
+    """The geometry columns of a dataset: their format, coordinates, file, class codes and texts."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 

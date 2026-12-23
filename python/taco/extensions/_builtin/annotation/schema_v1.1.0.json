@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://asterisk.coop/taco/spec/extensions/annotation/v1.1.0/schema.json",
+  "title": "Annotation",
+  "description": "What each geometry column holds: its format, coordinates, the file whose pixels it refers to, and its class codes.",
+  "type": "object",
+  "required": [
+    "taco:extensions",
+    "taco:metadata",
+    "annotation:columns"
+  ],
+  "properties": {
+    "taco:extensions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "contains": {
+        "const": "https://asterisk.coop/taco/spec/extensions/annotation/v1.1.0/schema.json"
+      }
+    },
+    "taco:metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/level"
+      }
+    },
+    "annotation:columns": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[^:]+:[^:]+$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/geometry"
+      }
+    }
+  },
+  "propertyNames": {
+    "anyOf": [
+      {
+        "not": {
+          "pattern": "^annotation:"
+        }
+      },
+      {
+        "enum": [
+          "annotation:columns"
+        ]
+      }
+    ]
+  },
+  "$defs": {
+    "level": {
+      "type": "object",
+      "propertyNames": {
+        "not": {
+          "pattern": "^annotation:"
+        }
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "required": [
+        "format",
+        "coordinates",
+        "file"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "enum": [
+            "xyxy",
+            "xywh",
+            "cxcywh",
+            "cxcywha",
+            "xyxyxyxy",
+            "xy",
+            "polygon"
+          ]
+        },
+        "coordinates": {
+          "enum": [
+            "pixel",
+            "normalized"
+          ]
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "angle": {
+          "$ref": "#/$defs/angle"
+        },
+        "classes": {
+          "type": "string",
+          "pattern": "^[^:]+:[^:]+$"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "format": {
+                "const": "cxcywha"
+              }
+            },
+            "required": [
+              "format"
+            ]
+          },
+          "then": {
+            "required": [
+              "angle"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "angle"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "angle": {
+      "type": "object",
+      "required": [
+        "unit",
+        "direction"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "enum": [
+            "degrees",
+            "radians"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "clockwise",
+            "counterclockwise"
+          ]
+        },
+        "range": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "convention": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
+    }
+  }
+}

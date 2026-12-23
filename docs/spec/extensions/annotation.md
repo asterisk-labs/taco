@@ -1,16 +1,17 @@
 # Annotation Extension
 
 - **Title:** Annotation
-- **Identifier:** `https://asterisk.coop/taco/spec/extensions/annotation/v1.1.0/schema.json`
+- **Identifier:** `https://asterisk.coop/taco/spec/extensions/annotation/v1.2.0/schema.json`
 - **Namespace:** `annotation`
 - **Scope:** Collection
 - **Maturity:** Proposal
 - **Owner:** Asterisk Labs
 
-[JSON Schema](annotation/v1.1.0/schema.json) · [Example](annotation/examples/COLLECTION.json) · [Version 1.0.0](annotation/v1.0.0/schema.json)
+[JSON Schema](annotation/v1.2.0/schema.json) · [Example](annotation/examples/COLLECTION.json) · [Version 1.1.0](annotation/v1.1.0/schema.json) · [Version 1.0.0](annotation/v1.0.0/schema.json)
 
 Annotation describes boxes, rotated boxes, points and polygons in metadata
-columns: their number layout, pixel or normalized coordinates, and reference file.
+columns: their number layout, pixel or normalized coordinates, reference file,
+and the texts they ground. Version 1.1.0 has no `texts` or `text_index`.
 
 ## Collection fields
 
@@ -43,6 +44,8 @@ columns: their number layout, pixel or normalized coordinates, and reference fil
 | `file` | The fixed file or variable sequence in `taco:structure` that supplies the pixel grid |
 | `angle` | How the angle of `cxcywha` is written; required with `cxcywha` and only with it |
 | `classes` | Optional field holding the class code of each geometry |
+| `texts` | Optional field holding the texts the geometries ground, such as referring expressions or sentences |
+| `text_index` | Optional field holding, for each geometry, the position in `texts` of the text it grounds; requires `texts` |
 
 | `format` | Geometry | Numbers |
 | --- | --- | --- |
@@ -103,6 +106,32 @@ MUST be a field at the same levels, with one integer per geometry or a list of
 integers matched by position. Its codes SHOULD be named in `labels:columns`.
 `taco.validate()` checks field types, not the stored numbers.
 
+`texts` links each geometry to the text it grounds, as in visual grounding and
+referring expression datasets, where an image comes with several expressions
+and each points at its own objects. Without `text_index`, geometry *i* grounds
+text *i*: `texts` MUST be a field at the same levels with one string per
+geometry, or a list of strings matched by position. With `text_index`, `texts`
+MUST store a list of strings on each row, and `text_index` MUST be a field at
+the same levels with one integer per geometry, or a list of integers matched by
+position. Each integer is a zero-based position in that row's `texts`, so
+several geometries may ground one text and a text may ground none.
+`taco.validate()` checks that each row has one text, or one position within
+its texts, per geometry.
+
+```json
+"objects:boxes": {
+  "format": "xyxy",
+  "coordinates": "pixel",
+  "file": "image.png",
+  "texts": "objects:expressions",
+  "text_index": "objects:expression"
+}
+```
+
+A row with the expressions `["two red cars on the left", "the shed"]` and three
+boxes stores `[0, 0, 1]` in `objects:expression`: the first two boxes are the
+red cars and the third is the shed.
+
 ## Level fields
 
 None.
@@ -127,4 +156,4 @@ taco.Collection(
 )
 ```
 
-The writer checks the columns, their types and `file` against the contract.
+The writer checks the columns, their types, `file`, `texts` and `text_index` against the contract.

@@ -6,6 +6,15 @@ JavaScript reader are documented here. The format follows
 
 ## Unreleased
 
+### Added
+
+- Annotation 1.2.0 adds `texts` and `text_index`, which link each geometry to
+  the text it grounds, such as a referring expression.
+
+### Changed
+
+- Datasets declaring Annotation 1.1.0 or 1.0.0 remain valid.
+
 ## 0.20.0 - 2026-12-22
 
 ### Added

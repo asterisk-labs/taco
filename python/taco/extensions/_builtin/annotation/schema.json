@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://asterisk.coop/taco/spec/extensions/annotation/v1.1.0/schema.json",
+  "$id": "https://asterisk.coop/taco/spec/extensions/annotation/v1.2.0/schema.json",
   "title": "Annotation",
-  "description": "What each geometry column holds: its format, coordinates, the file whose pixels it refers to, and its class codes.",
+  "description": "What each geometry column holds: its format, coordinates, the file whose pixels it refers to, its class codes and the texts it grounds.",
   "type": "object",
   "required": [
     "taco:extensions",
@@ -16,7 +16,7 @@
         "type": "string"
       },
       "contains": {
-        "const": "https://asterisk.coop/taco/spec/extensions/annotation/v1.1.0/schema.json"
+        "const": "https://asterisk.coop/taco/spec/extensions/annotation/v1.2.0/schema.json"
       }
     },
     "taco:metadata": {
@@ -97,6 +97,14 @@
         "classes": {
           "type": "string",
           "pattern": "^[^:]+:[^:]+$"
+        },
+        "texts": {
+          "type": "string",
+          "pattern": "^[^:]+:[^:]+$"
+        },
+        "text_index": {
+          "type": "string",
+          "pattern": "^[^:]+:[^:]+$"
         }
       },
       "allOf": [
@@ -124,7 +132,12 @@
             }
           }
         }
-      ]
+      ],
+      "dependentRequired": {
+        "text_index": [
+          "texts"
+        ]
+      }
     },
     "angle": {
       "type": "object",

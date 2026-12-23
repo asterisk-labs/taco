@@ -560,6 +560,21 @@ def test_only_values_1_1_0_knows_quantity() -> None:
     assert errors(doc) == []
 
 
+def test_only_annotation_1_2_0_knows_texts() -> None:
+    doc = copy.deepcopy(example("annotation"))
+    doc["taco:extensions"] = [f"{BASE}/annotation/v1.1.0/schema.json"]
+    assert errors(doc)
+    for key in ("texts", "text_index"):
+        doc["annotation:columns"]["objects:boxes"].pop(key)
+    assert errors(doc) == []
+
+
+def test_annotation_text_index_needs_texts() -> None:
+    doc = copy.deepcopy(example("annotation"))
+    doc["annotation:columns"]["objects:boxes"].pop("texts")
+    assert errors(doc)
+
+
 def test_only_geoenrich_1_1_0_knows_sources() -> None:
     doc = copy.deepcopy(example("geoenrich"))
     doc["taco:extensions"] = [url.replace("geoenrich/v1.1.0", "geoenrich/v1.0.0") for url in doc["taco:extensions"]]

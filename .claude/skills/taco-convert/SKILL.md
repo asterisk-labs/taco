@@ -180,6 +180,7 @@ smallest result:
 | Scale, offset, unit, nodata and physical quantity of each band | `values` |
 | Class code, name and description; codes without ground truth | `labels`, with `nodata=True` on those codes |
 | Geometry columns (boxes, points, polygons) | `annotation` |
+| The expression or sentence each geometry answers | `annotation`, with `texts`, and `text_index` when a text has several geometries or none |
 | Train, validation and test | `split`, with `Strategy` for how the authors made them |
 | Footprint and date of each sample | `stac`, `spatial` or `temporal` (next section) |
 | Dataset DOI, citation and BibTeX | `scientific`, whenever there is a DOI or a paper |

@@ -33,6 +33,16 @@
         "type": "list<uint8?>",
         "nullable": false,
         "description": "Object class codes"
+      },
+      "objects:expressions": {
+        "type": "list<string?>",
+        "nullable": false,
+        "description": "Referring expressions about the image"
+      },
+      "objects:expression": {
+        "type": "list<int32?>",
+        "nullable": false,
+        "description": "Position in objects:expressions of the expression each box answers"
       }
     },
     "sample": {
@@ -49,14 +59,16 @@
     }
   },
   "taco:extensions": [
-    "https://asterisk.coop/taco/spec/extensions/annotation/v1.1.0/schema.json"
+    "https://asterisk.coop/taco/spec/extensions/annotation/v1.2.0/schema.json"
   ],
   "annotation:columns": {
     "objects:boxes": {
       "format": "xyxy",
       "coordinates": "pixel",
       "file": "image.png",
-      "classes": "objects:category"
+      "classes": "objects:category",
+      "texts": "objects:expressions",
+      "text_index": "objects:expression"
     },
     "objects:oriented": {
       "format": "cxcywha",

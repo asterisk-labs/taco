@@ -1,13 +1,13 @@
 # Instrument Extension
 
 - **Title:** Instrument
-- **Identifier:** `https://asterisk.coop/taco/spec/extensions/instrument/v1.1.0/schema.json`
+- **Identifier:** `https://asterisk.coop/taco/spec/extensions/instrument/v1.2.0/schema.json`
 - **Namespace:** `instrument`
 - **Scope:** Collection
 - **Maturity:** Pilot
 - **Owner:** Asterisk Labs
 
-[JSON Schema](instrument/v1.1.0/schema.json) · [Example](instrument/examples/COLLECTION.json)
+[JSON Schema](instrument/v1.2.0/schema.json) · [Example](instrument/examples/COLLECTION.json) · [Version 1.1.0](instrument/v1.1.0/schema.json)
 
 This extension records which instruments can produce each declared file and lists
 its bands in file order. TACO bundles the
@@ -94,12 +94,58 @@ For example, Sentinel-2 bands and Sentinel-1 polarizations can share a file:
 
 Two entries may share a band name; their positions distinguish them.
 
+An entry with an empty `instruments` list is a band that no instrument records,
+such as the alpha channel of an RGBA picture or a usable-data mask stored beside
+the image bands. At least one entry of the file MUST list an instrument; a file
+without any instrument band has no entry in `instrument:files`. Describe the
+other band in [Values](values.md), whose band names follow this list:
+
+```json
+"instrument:files": {
+  "image.png": [
+    {"band": "B4", "instruments": ["OLI_L8", "OLI2_L9"]},
+    {"band": "B3", "instruments": ["OLI_L8", "OLI2_L9"]},
+    {"band": "B2", "instruments": ["OLI_L8", "OLI2_L9"]},
+    {"band": "alpha", "instruments": []}
+  ]
+}
+```
+
+Instrument 1.1.0 requires an instrument on every entry.
+
 Every key of `instrument:files` MUST be a declaration in `taco:structure`. The writer
 resolves known identifiers from AEOI, copies only the bands in use, and records the
 catalogue version and commit. A custom record needs a non-empty `name`, `type` and
 `bands`. Spectral bands require a positive `center_wavelength` and `bandwidth`,
 both in nm. Radar bands require a positive `center_frequency` in GHz and a
 `polarization`: `HH`, `HV`, `VH`, `VV`, `RH`, `RV`, `LH` or `LV`.
+
+Some sources have no published band response, such as consumer drone cameras or
+imagery exported from Google Earth. A band of such a record MAY give only its
+`common_name`, the colour it records, without `center_wavelength`, `bandwidth`,
+`center_frequency` or `polarization`:
+
+```json
+"instrument:instruments": {
+  "MAVIC_PRO_CAMERA": {
+    "name": "DJI Mavic Pro camera",
+    "type": "rgb",
+    "bands": {
+      "red": {"common_name": "red"},
+      "green": {"common_name": "green"},
+      "blue": {"common_name": "blue"}
+    }
+  }
+}
+```
+
+| Key | Description |
+| --- | --- |
+| `common_name` | Optional on any band. One of the STAC eo common names that AEOI uses: `pan`, `coastal`, `blue`, `green`, `green05`, `yellow`, `red`, `rededge`, `rededge071`, `rededge075`, `rededge078`, `nir`, `nir08`, `nir09`, `cirrus`, `swir16`, `swir22`, `lwir`, `lwir11` or `lwir12` |
+| `gsd` | Optional on any band. Positive ground sample distance in m, as in AEOI |
+
+A band with only a `common_name` states the colour and nothing about its
+spectral response. Instrument 1.1.0 requires the numbers on every band.
 
 AEOI has no band definitions for some instruments, including `HYC_PRISMA`. To use
 one, supply its record in `instruments` under the existing AEOI ID.

@@ -295,8 +295,11 @@ and bands in file order. Each instrument must define every band listed for that 
 Sentinel-1 (`CSAR_S1A` through `CSAR_S1D`) uses polarization names such as `VV`
 and `VH`. A mixed stack uses `[{"band": ..., "instruments": [...]}]` in file order
 (Instrument 1.1.0). Known IDs resolve against the bundled AEOI catalogue. Use
-`instruments=...` for new IDs or AEOI entries without bands. Pass an `Instrument`
-model so the writer resolves known records. Refresh the catalogue with
+`instruments=...` for new IDs or AEOI entries without bands. A band of such a
+record may give only its `common_name` when the camera has no published band
+response (Instrument 1.2.0). In the per-band list, `"instruments": []` marks a
+band that no instrument records, such as an alpha channel (Instrument 1.2.0).
+Pass an `Instrument` model so the writer resolves known records. Refresh the catalogue with
 `python tools/update_aeoi.py`.
 
 ## ML

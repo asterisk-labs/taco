@@ -12,11 +12,18 @@ import taco
 from taco.errors import CollectionError
 from taco.extensions._builtin.instrument.models import _catalogue, _radar_bands, _source
 from taco.extensions.collection.instrument import Instrument
+from taco.extensions.collection.values import Band, Values
 
 S2 = {"instruments": ["MSI_S2A", "MSI_S2B"], "bands": ["B2", "B4"]}
 S1 = {"instruments": ["CSAR_S1A", "CSAR_S1C"], "bands": ["VV", "VH"]}
 CAMERA = {"name": "My camera", "type": "multispectral", "bands": {"B1": {"center_wavelength": 560, "bandwidth": 40}}}
 RADAR = {"name": "My radar", "type": "radar", "bands": {"VV": {"center_frequency": 9.65, "polarization": "VV"}}}
+DRONE = {
+    "name": "Drone camera",
+    "type": "rgb",
+    "bands": {name: {"common_name": name} for name in ("red", "green", "blue")},
+}
+RGB = {"instruments": ["DRONE"], "bands": ["red", "green", "blue"]}
 STACK = [{"band": band, "instruments": part["instruments"]} for part in (S2, S1) for band in part["bands"]]
 
 
@@ -80,7 +87,7 @@ def test_sentinel_1_bands_are_its_polarizations(tmp_path: Path) -> None:
         "VV": {"polarization": "VV", "center_frequency": 5.405, "bandwidth": 100, "band_designation": "C"},
     }
     loaded = taco.open_dataset(path).collection
-    assert loaded.extensions == ("https://asterisk.coop/taco/spec/extensions/instrument/v1.1.0/schema.json",)
+    assert loaded.extensions == ("https://asterisk.coop/taco/spec/extensions/instrument/v1.2.0/schema.json",)
     assert taco.validate(path).ok
 
 
@@ -158,14 +165,14 @@ def test_an_instrument_outside_aeoi_is_stored_as_described(tmp_path: Path) -> No
                 "files": {"cam.tif": {"instruments": ["MY_CAMERA"], "bands": ["B1"]}},
                 "instruments": {"MY_CAMERA": {"name": "x", "type": "x", "bands": {"B1": {"center_wavelength": 560}}}},
             },
-            "needs either center_wavelength and bandwidth or center_frequency and polarization",
+            "needs either center_wavelength and bandwidth, center_frequency and polarization, or only a common_name",
         ),
         (
             {
                 "files": {"cam.tif": {"instruments": ["MY_RADAR"], "bands": ["VV"]}},
                 "instruments": {"MY_RADAR": {**RADAR, "bands": {"VV": {"center_frequency": 9.65}}}},
             },
-            "needs either center_wavelength and bandwidth or center_frequency and polarization",
+            "needs either center_wavelength and bandwidth, center_frequency and polarization, or only a common_name",
         ),
         (
             {
@@ -190,11 +197,100 @@ def test_an_instrument_outside_aeoi_is_stored_as_described(tmp_path: Path) -> No
             },
             "greater than 0",
         ),
+        (
+            {"files": {"cam.tif": RGB}, "instruments": {"DRONE": {**DRONE, "bands": {"red": {"common_name": "Red"}}}}},
+            "Input should be 'pan'",
+        ),
+        (
+            {
+                "files": {"cam.tif": RGB},
+                "instruments": {"DRONE": {**DRONE, "bands": {"red": {"common_name": "red", "bandwidth": 60}}}},
+            },
+            "or only a common_name",
+        ),
+        (
+            {
+                "files": {"cam.tif": RGB},
+                "instruments": {"DRONE": {**DRONE, "bands": {"red": {"common_name": "red", "gsd": 0}}}},
+            },
+            "greater than 0",
+        ),
     ],
 )
 def test_invalid_instruments_fail_when_described(instrument: dict[str, Any], message: str) -> None:
     with pytest.raises(ValidationError, match=re.escape(message)):
         Instrument(**instrument)
+
+
+def test_a_camera_without_a_published_response_names_only_its_colours(tmp_path: Path) -> None:
+    drone = {**DRONE, "bands": {**DRONE["bands"], "red": {"common_name": "red", "gsd": 0.3}}}
+    path = write(tmp_path, collection(files={"cam.tif": RGB}, instruments={"DRONE": drone}))
+    record = stored(path)["instrument:instruments"]["DRONE"]
+    assert record == {
+        "name": "Drone camera",
+        "type": "rgb",
+        "bands": {
+            "red": {"common_name": "red", "gsd": 0.3},
+            "green": {"common_name": "green"},
+            "blue": {"common_name": "blue"},
+        },
+    }
+    assert taco.validate(path).ok
+
+
+RGBA = [
+    *({"band": band, "instruments": ["MSI_S2A", "MSI_S2B"]} for band in ("B4", "B3", "B2")),
+    {"band": "alpha", "instruments": []},
+]
+
+
+def test_a_band_from_no_instrument_has_an_empty_list(tmp_path: Path) -> None:
+    value = taco.Collection(
+        contract=taco.Contract(structure=["cam.tif"]),
+        id="instruments",
+        description="Instruments",
+        licenses=["MIT"],
+        providers=["me"],
+        instrument=Instrument(files={"cam.tif": RGBA}),
+        values=Values(files={"cam.tif": [Band(name) for name in ("B4", "B3", "B2", "alpha")]}),
+    )
+    path = write(tmp_path, value)
+    values = stored(path)
+    assert values["instrument:files"] == {"cam.tif": RGBA}
+    assert sorted(values["instrument:instruments"]) == ["MSI_S2A", "MSI_S2B"]
+    assert taco.validate(path).ok
+
+
+def test_a_file_needs_one_band_from_an_instrument() -> None:
+    with pytest.raises(ValidationError, match="at least one band must come from an instrument"):
+        Instrument(files={"cam.tif": [{"band": "alpha", "instruments": []}]})
+
+
+def test_instrument_1_1_0_needs_an_instrument_on_every_band(tmp_path: Path) -> None:
+    old = "https://asterisk.coop/taco/spec/extensions/instrument/v1.1.0/schema.json"
+    path = write(tmp_path, collection(files={"cam.tif": RGBA}))
+    document = json.loads((path / "COLLECTION.json").read_text())
+    (path / "COLLECTION.json").write_text(json.dumps({**document, "taco:extensions": [old]}))
+    assert not taco.validate(path).ok
+
+
+def test_instrument_1_1_0_still_validates_but_needs_band_numbers(tmp_path: Path) -> None:
+    old = "https://asterisk.coop/taco/spec/extensions/instrument/v1.1.0/schema.json"
+    measured = write(
+        tmp_path / "measured",
+        collection(
+            files={"cam.tif": {"instruments": ["MY_CAMERA"], "bands": ["B1"]}}, instruments={"MY_CAMERA": CAMERA}
+        ),
+    )
+    document = json.loads((measured / "COLLECTION.json").read_text())
+    (measured / "COLLECTION.json").write_text(json.dumps({**document, "taco:extensions": [old]}))
+    assert taco.validate(measured).ok
+    nominal = write(tmp_path / "nominal", collection(files={"cam.tif": RGB}, instruments={"DRONE": DRONE}))
+    document = json.loads((nominal / "COLLECTION.json").read_text())
+    (nominal / "COLLECTION.json").write_text(json.dumps({**document, "taco:extensions": [old]}))
+    messages = [issue.message for issue in taco.validate(nominal).errors if issue.code == "extensions"]
+    assert len(messages) == 3
+    assert all(message.endswith("is not valid under any of the given schemas") for message in messages)
 
 
 def test_a_file_stacked_from_several_instruments_lists_each_band(tmp_path: Path) -> None:
@@ -206,7 +302,7 @@ def test_a_file_stacked_from_several_instruments_lists_each_band(tmp_path: Path)
     assert sorted(values["instrument:instruments"]["MSI_S2A"]["bands"]) == ["B2", "B4"]
     assert taco.validate(path).ok
     loaded = taco.open_dataset(path).collection
-    assert loaded.extensions == ("https://asterisk.coop/taco/spec/extensions/instrument/v1.1.0/schema.json",)
+    assert loaded.extensions == ("https://asterisk.coop/taco/spec/extensions/instrument/v1.2.0/schema.json",)
 
 
 def test_bands_from_different_instruments_may_share_a_name(tmp_path: Path) -> None:
@@ -230,7 +326,7 @@ def test_a_bandless_aeoi_instrument_takes_custom_bands_band_by_band() -> None:
     [
         ({"s2.tif": []}, "at least 1 item"),
         ({"s2.tif": [{"band": "B2", "instruments": ["CSAR_S1A"]}]}, "lists bands ['B2'] that 'CSAR_S1A' does not have"),
-        ({"s2.tif": [{"band": "B2", "instruments": []}]}, "at least 1 item"),
+        ({"s2.tif": [{"band": "B2", "instruments": []}]}, "at least one band must come from an instrument"),
         ({"s2.tif": [{"band": "B2", "instruments": ["MSI_S2A", "MSI_S2A"]}]}, "must not repeat a name"),
         ({"s2.tif": [{"band": " ", "instruments": ["MSI_S2A"]}]}, "String should match pattern"),
         ({"s2.tif": [{"band": "B2", "instruments": ["MSI_S2A"], "nodata": 0}]}, "Extra inputs are not permitted"),

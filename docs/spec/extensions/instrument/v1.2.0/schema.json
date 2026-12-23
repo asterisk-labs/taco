@@ -1,0 +1,301 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://asterisk.coop/taco/spec/extensions/instrument/v1.2.0/schema.json",
+  "title": "Instrument",
+  "description": "Instruments and their spectral or radar bands for each file, which may stack bands from different instruments.",
+  "type": "object",
+  "required": [
+    "taco:extensions",
+    "taco:metadata",
+    "instrument:files",
+    "instrument:instruments",
+    "instrument:catalogue"
+  ],
+  "properties": {
+    "taco:extensions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "contains": {
+        "const": "https://asterisk.coop/taco/spec/extensions/instrument/v1.2.0/schema.json"
+      }
+    },
+    "taco:metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/level"
+      }
+    },
+    "instrument:files": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/file"
+          },
+          {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/band"
+            },
+            "contains": {
+              "properties": {
+                "instruments": {
+                  "minItems": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "instrument:instruments": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "bands"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "bands": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {
+              "minLength": 1,
+              "pattern": "\\S"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "center_wavelength": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "bandwidth": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "center_frequency": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "polarization": {
+                  "enum": [
+                    "HH",
+                    "HV",
+                    "VH",
+                    "VV",
+                    "RH",
+                    "RV",
+                    "LH",
+                    "LV"
+                  ]
+                },
+                "common_name": {
+                  "enum": [
+                    "pan",
+                    "coastal",
+                    "blue",
+                    "green",
+                    "green05",
+                    "yellow",
+                    "red",
+                    "rededge",
+                    "rededge071",
+                    "rededge075",
+                    "rededge078",
+                    "nir",
+                    "nir08",
+                    "nir09",
+                    "cirrus",
+                    "swir16",
+                    "swir22",
+                    "lwir",
+                    "lwir11",
+                    "lwir12"
+                  ]
+                },
+                "gsd": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              },
+              "anyOf": [
+                {
+                  "required": [
+                    "center_wavelength",
+                    "bandwidth"
+                  ]
+                },
+                {
+                  "required": [
+                    "center_frequency",
+                    "polarization"
+                  ]
+                },
+                {
+                  "required": [
+                    "common_name"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "center_wavelength"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "bandwidth"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "center_frequency"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "polarization"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "instrument:catalogue": {
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "commit",
+        "link"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "commit": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "link": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "propertyNames": {
+    "anyOf": [
+      {
+        "not": {
+          "pattern": "^instrument:"
+        }
+      },
+      {
+        "enum": [
+          "instrument:files",
+          "instrument:instruments",
+          "instrument:catalogue"
+        ]
+      }
+    ]
+  },
+  "$defs": {
+    "file": {
+      "type": "object",
+      "required": [
+        "instruments",
+        "bands"
+      ],
+      "properties": {
+        "instruments": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        },
+        "bands": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "band": {
+      "type": "object",
+      "required": [
+        "band",
+        "instruments"
+      ],
+      "properties": {
+        "band": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "instruments": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "level": {
+      "type": "object",
+      "propertyNames": {
+        "not": {
+          "pattern": "^instrument:"
+        }
+      }
+    }
+  }
+}

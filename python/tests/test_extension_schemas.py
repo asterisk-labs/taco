@@ -302,7 +302,12 @@ INVALID: dict[str, tuple[str, Callable[[dict[str, Any]], Any]]] = {
     ),
     # Labels
     "labels not listed": ("labels", without_extension("labels")),
-    "labels files and columns missing": ("labels", lambda d: [d.pop("labels:files"), d.pop("labels:columns")]),
+    "labels files, columns and objects missing": (
+        "labels",
+        lambda d: [d.pop("labels:files"), d.pop("labels:columns"), d.pop("labels:objects")],
+    ),
+    "labels objects empty": ("labels", lambda d: d.update({"labels:objects": []})),
+    "labels object repeated": ("labels", lambda d: d.update({"labels:objects": ["parcels.tif", "parcels.tif"]})),
     "labels columns empty": ("labels", lambda d: d.update({"labels:columns": {}})),
     "labels column without a namespace": (
         "labels",
@@ -557,6 +562,14 @@ def test_only_values_1_1_0_knows_quantity() -> None:
     for bands in doc["values:files"].values():
         for band in bands:
             band.pop("quantity", None)
+    assert errors(doc) == []
+
+
+def test_only_labels_1_4_0_knows_objects() -> None:
+    doc = copy.deepcopy(example("labels"))
+    doc["taco:extensions"] = [f"{BASE}/labels/v1.3.0/schema.json"]
+    assert errors(doc)
+    doc.pop("labels:objects")
     assert errors(doc) == []
 
 

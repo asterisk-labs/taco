@@ -6,6 +6,15 @@ JavaScript reader are documented here. The format follows
 
 ## Unreleased
 
+### Added
+
+- Labels 1.4.0 adds `labels:objects` for files whose values identify objects,
+  such as a raster of field parcel ids, instead of naming classes.
+
+### Changed
+
+- Datasets declaring Labels 1.3.0 remain valid.
+
 ## 0.20.0 - 2026-12-22
 
 ### Added

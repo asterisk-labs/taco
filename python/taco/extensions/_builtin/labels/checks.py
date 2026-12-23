@@ -72,7 +72,7 @@ def _unnamed_codes(dataset: DatasetView, name: str, labels: Any) -> list[tuple[s
 
 
 def check_dataset(dataset: DatasetView) -> list[tuple[str, str]]:
-    """Check file labels, column labels and legend references."""
+    """Check file labels, column labels, object files and legend references."""
     document = dataset.collection_json
     files = document.get("labels:files")
     columns = document.get("labels:columns")
@@ -91,6 +91,11 @@ def check_dataset(dataset: DatasetView) -> list[tuple[str, str]]:
         for name, labels in columns.items():
             if name not in problems:
                 issues += _unnamed_codes(dataset, name, labels)
+    objects = document.get("labels:objects")
+    if isinstance(objects, list):
+        unknown = sorted({entry for entry in objects if isinstance(entry, str)} - set(dataset.contract.structure))
+        if unknown:
+            issues.append(("extensions", f"labels objects {unknown} are not in taco:structure"))
     legends = document.get("labels:legends")
     # Avoid a second error when either labels map is malformed.
     if isinstance(legends, dict) and all(isinstance(value, dict | None) for value in (files, columns)):

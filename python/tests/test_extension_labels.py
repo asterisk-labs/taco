@@ -124,7 +124,7 @@ def test_a_label_may_leave_out_its_description(tmp_path: Path) -> None:
     assert stored(path)["mask.tif"] == {"0": {"name": "clear"}, "1": entry("cloud")}
     assert taco.validate(path).ok
     loaded = taco.open_dataset(path).collection
-    assert loaded.extensions == ("https://asterisk.coop/taco/spec/extensions/labels/v1.3.0/schema.json",)
+    assert loaded.extensions == ("https://asterisk.coop/taco/spec/extensions/labels/v1.4.0/schema.json",)
     assert Labels(**loaded.metadata["labels"]).files == files
 
 
@@ -311,8 +311,8 @@ def test_columns_keep_their_codes_in_numeric_order(tmp_path: Path) -> None:
     assert taco.validate(path).ok
 
 
-def test_labels_need_files_or_columns() -> None:
-    with pytest.raises(ValidationError, match="labels needs files or columns"):
+def test_labels_need_files_columns_or_objects() -> None:
+    with pytest.raises(ValidationError, match="labels needs files, columns or objects"):
         Labels()
 
 
@@ -519,3 +519,61 @@ def test_an_old_labels_version_opens_but_is_not_bundled(tmp_path: Path) -> None:
     assert any("not bundled" in issue.message for issue in taco.validate(path).errors)
     with pytest.raises(CollectionError, match="not bundled"):
         taco.export(path, tmp_path / "subset", sql="SELECT * FROM samples")
+
+
+def test_objects_name_files_whose_values_identify_objects(tmp_path: Path) -> None:
+    files = {"parcels.tif": {0: Label("background")}}
+    path = write(tmp_path, collection(["image.tif", "parcels.tif"], files=files, objects=["parcels.tif"]))
+    assert document(path)["labels:objects"] == ["parcels.tif"]
+    assert taco.validate(path).ok
+    loaded = Labels(**taco.open_dataset(path).collection.metadata["labels"])
+    assert loaded.objects == ["parcels.tif"]
+    assert loaded.files == files
+
+
+def test_objects_alone_are_enough(tmp_path: Path) -> None:
+    path = write(tmp_path, collection(["image.tif", "parcels.tif"], objects=["parcels.tif"]))
+    assert "labels:files" not in document(path)
+    assert taco.validate(path).ok
+
+
+@pytest.mark.parametrize(
+    ("objects", "message"),
+    [
+        ([], "labels objects must not be empty"),
+        (["parcels.tif", "parcels.tif"], "labels objects must not repeat a file"),
+        ([""], "String should match pattern"),
+    ],
+)
+def test_invalid_objects_fail_when_described(objects: list[str], message: str) -> None:
+    with pytest.raises(ValidationError, match=message):
+        Labels(objects=objects)
+
+
+def test_objects_must_be_in_the_structure() -> None:
+    with pytest.raises(CollectionError, match=r"labels objects \['ids.tif'\] are not in taco:structure"):
+        collection(["image.tif", "parcels.tif"], objects=["ids.tif"])
+
+
+def test_validate_reports_objects_outside_the_structure(tmp_path: Path) -> None:
+    path = write(tmp_path, collection(["image.tif", "parcels.tif"], objects=["parcels.tif"]))
+    file = path / "COLLECTION.json"
+    stored_document = json.loads(file.read_text())
+    stored_document["labels:objects"] = ["ids.tif"]
+    file.write_text(json.dumps(stored_document))
+    assert any(
+        "labels objects ['ids.tif'] are not in taco:structure" in issue.message for issue in taco.validate(path).errors
+    )
+
+
+def test_labels_1_3_0_rejects_objects(tmp_path: Path) -> None:
+    path = write(tmp_path, collection(["image.tif", "parcels.tif"], objects=["parcels.tif"]))
+    file = path / "COLLECTION.json"
+    stored_document = json.loads(file.read_text())
+    stored_document["taco:extensions"] = ["https://asterisk.coop/taco/spec/extensions/labels/v1.3.0/schema.json"]
+    file.write_text(json.dumps(stored_document))
+    assert not taco.validate(path).ok
+    stored_document.pop("labels:objects")
+    stored_document["labels:files"] = {"parcels.tif": {"0": {"name": "background"}}}
+    file.write_text(json.dumps(stored_document))
+    assert taco.validate(path).ok

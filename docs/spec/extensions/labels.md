@@ -1,17 +1,18 @@
 # Labels Extension
 
 - **Title:** Labels
-- **Identifier:** `https://asterisk.coop/taco/spec/extensions/labels/v1.3.0/schema.json`
+- **Identifier:** `https://asterisk.coop/taco/spec/extensions/labels/v1.4.0/schema.json`
 - **Namespace:** `labels`
 - **Scope:** Collection
 - **Maturity:** Pilot
 - **Owner:** Asterisk Labs
 
-[JSON Schema](labels/v1.3.0/schema.json) · [Example](labels/examples/COLLECTION.json)
+[JSON Schema](labels/v1.4.0/schema.json) · [Example](labels/examples/COLLECTION.json) · [Version 1.3.0](labels/v1.3.0/schema.json)
 
 This extension names integer codes in files and metadata columns, marks codes
-without ground truth with `nodata`, and identifies their source legend in
-`labels:legends`.
+without ground truth with `nodata`, identifies their source legend in
+`labels:legends`, and lists in `labels:objects` the files whose values identify
+objects. Version 1.3.0 has no `labels:objects`.
 
 ## Collection fields
 
@@ -20,6 +21,7 @@ without ground truth with `nodata`, and identifies their source legend in
 | `labels:files` | object | For each structure declaration, its values and their classes |
 | `labels:columns` | object | For each metadata field, its values and their classes |
 | `labels:legends` | object | Source legend for a labelled file or column |
+| `labels:objects` | list | Structure declarations whose values identify objects |
 
 ```json
 "labels:files": {
@@ -45,7 +47,7 @@ without ground truth with `nodata`, and identifies their source legend in
 }
 ```
 
-A dataset MUST store `labels:files`, `labels:columns`, or both, and neither may be empty.
+A dataset MUST store at least one of `labels:files`, `labels:columns` and `labels:objects`, and none may be empty.
 
 Codes are non-negative integers written as JSON keys and need not be contiguous. Each code maps to a class with a non-empty `name` and, optionally, a non-empty `description` and a boolean `nodata`; no other keys are allowed. A class SHOULD have a description when the source defines the class, and a writer SHOULD NOT invent one when it does not. Names MUST NOT repeat within a file or column.
 
@@ -69,6 +71,23 @@ Codes MUST retain the legend's original values, though a dataset MAY use only
 some of them. `nodata` codes MAY fall outside the legend. TACO does not compare
 stored codes with the external definition. Use the publisher's name and version,
 such as ESA WorldCover v200, to identify the same legend across datasets.
+
+`labels:objects` lists files in which each value identifies one object, such as
+a field parcel, a glacier or a building, and carries no class:
+
+```json
+"labels:files": {
+  "parcels.tif": {"0": {"name": "background", "description": "Outside every parcel"}}
+},
+"labels:objects": ["parcels.tif"]
+```
+
+Pixels with the same value belong to the same object. The value itself has no
+other meaning, so readers SHOULD NOT treat it as a measurement or a class index.
+A code that `labels:files` names for the same file, such as a background or a
+`nodata` code, keeps its class and is not an object. Every entry MUST be a
+declaration in `taco:structure` and MUST NOT repeat. The file contents are not
+checked.
 
 ## Level fields
 
@@ -102,6 +121,11 @@ taco.Collection(
         },
         legends={"landcover.tif": Legend("ESA WorldCover", "v200")},
     ),
+)
+
+taco.Collection(
+    ...,
+    labels=Labels(files={"parcels.tif": {0: Label("background")}}, objects=["parcels.tif"]),
 )
 ```
 

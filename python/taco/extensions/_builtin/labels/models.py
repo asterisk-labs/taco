@@ -142,7 +142,9 @@ class Labels(BaseModel):
     Supply ``files``, ``columns`` or both. Each code needs a ``Label`` with a
     name, a description when the source defines the class, and ``nodata=True``
     when the code carries no ground truth. Use ``legends`` to identify the
-    published source of a file's or column's codes.
+    published source of a file's or column's codes. List in ``objects`` the
+    files whose values identify objects, such as field parcels; their codes in
+    ``files``, such as a background, keep their class.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -153,6 +155,7 @@ class Labels(BaseModel):
     files: dict[str, dict[int, Label]] | None = None
     columns: dict[str, dict[int, Label]] | None = None
     legends: dict[str, Legend] | None = None
+    objects: list[_Text] | None = None
 
     @field_validator("files", "columns", mode="before")
     @classmethod
@@ -172,8 +175,13 @@ class Labels(BaseModel):
 
     @model_validator(mode="after")
     def _something(self) -> Labels:
-        if self.files is None and self.columns is None:
-            raise ValueError("labels needs files or columns")
+        if self.files is None and self.columns is None and self.objects is None:
+            raise ValueError("labels needs files, columns or objects")
+        if self.objects is not None:
+            if not self.objects:
+                raise ValueError("labels objects must not be empty")
+            if len(set(self.objects)) != len(self.objects):
+                raise ValueError("labels objects must not repeat a file")
         if self.legends is not None:
             if not self.legends:
                 raise ValueError("labels legends must not be empty")
@@ -185,6 +193,9 @@ class Labels(BaseModel):
     def __taco_check_contract__(self, contract: Contract) -> None:
         unknown = sorted(set(self.files or {}) - set(contract.structure))
         problems = [f"labels files {unknown} are not in taco:structure"] if unknown else []
+        unknown = sorted(set(self.objects or ()) - set(contract.structure))
+        if unknown:
+            problems.append(f"labels objects {unknown} are not in taco:structure")
         problems += column_problems(self.columns or {}, contract).values()
         if problems:
             raise ValueError("; ".join(problems))
@@ -205,6 +216,8 @@ class Labels(BaseModel):
                 }
                 for key, legend in self.legends.items()
             }
+        if self.objects is not None:
+            stored["objects"] = list(self.objects)
         return stored
 
 

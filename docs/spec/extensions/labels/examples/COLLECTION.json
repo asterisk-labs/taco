@@ -16,7 +16,8 @@
   "taco:structure": [
     "image.tif",
     "mask.tif",
-    "landcover.tif"
+    "landcover.tif",
+    "parcels.tif"
   ],
   "taco:metadata": {
     "samples": {
@@ -29,7 +30,7 @@
     "sample": {}
   },
   "taco:extensions": [
-    "https://asterisk.coop/taco/spec/extensions/labels/v1.3.0/schema.json"
+    "https://asterisk.coop/taco/spec/extensions/labels/v1.4.0/schema.json"
   ],
   "labels:files": {
     "mask.tif": {
@@ -88,6 +89,12 @@
       "100": {
         "name": "moss_and_lichen"
       }
+    },
+    "parcels.tif": {
+      "0": {
+        "name": "background",
+        "description": "Outside every parcel"
+      }
     }
   },
   "labels:columns": {
@@ -112,5 +119,8 @@
       "version": "v200",
       "url": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/docs/WorldCover_PUM_V2.0.pdf"
     }
-  }
+  },
+  "labels:objects": [
+    "parcels.tif"
+  ]
 }

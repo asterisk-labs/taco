@@ -49,7 +49,7 @@ BUILTINS = {
         Builtin("majortom", "1.0.0", ("majortom",)),
         Builtin("geoenrich", "1.1.0", ("geoenrich",), ("1.0.0",), collection_check=True),
         Builtin("split", "2.0.0", ("split",), ("1.0.0",), ("1.0.0",)),
-        Builtin("instrument", "1.1.0", ("instrument",)),
+        Builtin("instrument", "1.2.0", ("instrument",), ("1.1.0",)),
         Builtin("labels", "1.3.0", ("labels",)),
         Builtin("ml", "1.1.0", ("ml",)),
         Builtin("scientific", "1.0.0", ("scientific",)),

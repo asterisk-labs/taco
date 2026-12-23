@@ -480,6 +480,18 @@ INVALID: dict[str, tuple[str, Callable[[dict[str, Any]], Any]]] = {
         "instrument",
         lambda d: d["instrument:instruments"]["CSAR_S1A"]["bands"]["VV"].update(center_frequency=0),
     ),
+    "instrument unknown common name": (
+        "instrument",
+        lambda d: d["instrument:instruments"]["MAVIC_PRO_CAMERA"]["bands"]["red"].update(common_name="Red"),
+    ),
+    "instrument common name with a bandwidth only": (
+        "instrument",
+        lambda d: d["instrument:instruments"]["MAVIC_PRO_CAMERA"]["bands"]["red"].update(bandwidth=60),
+    ),
+    "instrument gsd not positive": (
+        "instrument",
+        lambda d: d["instrument:instruments"]["MSI_S2A"]["bands"]["B2"].update(gsd=0),
+    ),
     "catalogue without link": ("instrument", lambda d: d["instrument:catalogue"].pop("link")),
     "catalogue without commit": ("instrument", lambda d: d["instrument:catalogue"].pop("commit")),
     "catalogue with a short commit": ("instrument", lambda d: d["instrument:catalogue"].update(commit="320cc510d696")),
@@ -557,6 +569,15 @@ def test_only_values_1_1_0_knows_quantity() -> None:
     for bands in doc["values:files"].values():
         for band in bands:
             band.pop("quantity", None)
+    assert errors(doc) == []
+
+
+def test_only_instrument_1_2_0_knows_bands_without_numbers() -> None:
+    doc = copy.deepcopy(example("instrument"))
+    doc["taco:extensions"] = [f"{BASE}/instrument/v1.1.0/schema.json"]
+    assert errors(doc)
+    del doc["instrument:files"]["photo.jpg"]
+    del doc["instrument:instruments"]["MAVIC_PRO_CAMERA"]
     assert errors(doc) == []
 
 

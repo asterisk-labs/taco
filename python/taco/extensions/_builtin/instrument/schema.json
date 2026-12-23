@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://asterisk.coop/taco/spec/extensions/instrument/v1.1.0/schema.json",
+  "$id": "https://asterisk.coop/taco/spec/extensions/instrument/v1.2.0/schema.json",
   "title": "Instrument",
   "description": "Instruments and their spectral or radar bands for each file, which may stack bands from different instruments.",
   "type": "object",
@@ -18,7 +18,7 @@
         "type": "string"
       },
       "contains": {
-        "const": "https://asterisk.coop/taco/spec/extensions/instrument/v1.1.0/schema.json"
+        "const": "https://asterisk.coop/taco/spec/extensions/instrument/v1.2.0/schema.json"
       }
     },
     "taco:metadata": {
@@ -107,6 +107,34 @@
                     "LH",
                     "LV"
                   ]
+                },
+                "common_name": {
+                  "enum": [
+                    "pan",
+                    "coastal",
+                    "blue",
+                    "green",
+                    "green05",
+                    "yellow",
+                    "red",
+                    "rededge",
+                    "rededge071",
+                    "rededge075",
+                    "rededge078",
+                    "nir",
+                    "nir08",
+                    "nir09",
+                    "cirrus",
+                    "swir16",
+                    "swir22",
+                    "lwir",
+                    "lwir11",
+                    "lwir12"
+                  ]
+                },
+                "gsd": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
                 }
               },
               "anyOf": [
@@ -121,6 +149,35 @@
                     "center_frequency",
                     "polarization"
                   ]
+                },
+                {
+                  "required": [
+                    "common_name"
+                  ],
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "center_wavelength"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "bandwidth"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "center_frequency"
+                        ]
+                      },
+                      {
+                        "required": [
+                          "polarization"
+                        ]
+                      }
+                    ]
+                  }
                 }
               ]
             }

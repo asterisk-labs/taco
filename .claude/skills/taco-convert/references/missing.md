@@ -37,9 +37,25 @@ record and its source. When TACO ships a catalogue that includes it, remove the
 record from the dataset's declaration at the next rebuild, and the writer fills it
 from the catalogue.
 
-A file whose bands come from no sensor (an elevation model, a rendered RGB picture,
-a model output) gets no entry in `instrument`. Its bands are still named and
-described, in the `values` extension:
+If the release names the camera or the imagery source but nobody publishes its band
+response (a consumer drone camera, imagery exported from Google Earth), describe it
+the same way and give each band only its `common_name`. Do not copy wavelengths from
+another sensor:
+
+```python
+Instrument(
+    files={"image.jpg": {"instruments": ["MAVIC_PRO_CAMERA"], "bands": ["red", "green", "blue"]}},
+    instruments={"MAVIC_PRO_CAMERA": {
+        "name": "DJI Mavic Pro camera",
+        "type": "rgb",
+        "bands": {name: {"common_name": name} for name in ("red", "green", "blue")},
+    }},
+)
+```
+
+A file whose bands come from no sensor (an elevation model, a model output) gets
+no entry in `instrument`. Its bands are still named and described, in the
+`values` extension:
 
 ```python
 Values(files={"dem.rumi": [Band("elevation", unit="m", nodata=-32768)]})

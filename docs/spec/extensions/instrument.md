@@ -1,13 +1,13 @@
 # Instrument Extension
 
 - **Title:** Instrument
-- **Identifier:** `https://asterisk.coop/taco/spec/extensions/instrument/v1.1.0/schema.json`
+- **Identifier:** `https://asterisk.coop/taco/spec/extensions/instrument/v1.2.0/schema.json`
 - **Namespace:** `instrument`
 - **Scope:** Collection
 - **Maturity:** Pilot
 - **Owner:** Asterisk Labs
 
-[JSON Schema](instrument/v1.1.0/schema.json) · [Example](instrument/examples/COLLECTION.json)
+[JSON Schema](instrument/v1.2.0/schema.json) · [Example](instrument/examples/COLLECTION.json) · [Version 1.1.0](instrument/v1.1.0/schema.json)
 
 This extension records which instruments can produce each declared file and lists
 its bands in file order. TACO bundles the
@@ -100,6 +100,33 @@ catalogue version and commit. A custom record needs a non-empty `name`, `type` a
 `bands`. Spectral bands require a positive `center_wavelength` and `bandwidth`,
 both in nm. Radar bands require a positive `center_frequency` in GHz and a
 `polarization`: `HH`, `HV`, `VH`, `VV`, `RH`, `RV`, `LH` or `LV`.
+
+Some sources have no published band response, such as consumer drone cameras or
+imagery exported from Google Earth. A band of such a record MAY give only its
+`common_name`, the colour it records, without `center_wavelength`, `bandwidth`,
+`center_frequency` or `polarization`:
+
+```json
+"instrument:instruments": {
+  "MAVIC_PRO_CAMERA": {
+    "name": "DJI Mavic Pro camera",
+    "type": "rgb",
+    "bands": {
+      "red": {"common_name": "red"},
+      "green": {"common_name": "green"},
+      "blue": {"common_name": "blue"}
+    }
+  }
+}
+```
+
+| Key | Description |
+| --- | --- |
+| `common_name` | Optional on any band. One of the STAC eo common names that AEOI uses: `pan`, `coastal`, `blue`, `green`, `green05`, `yellow`, `red`, `rededge`, `rededge071`, `rededge075`, `rededge078`, `nir`, `nir08`, `nir09`, `cirrus`, `swir16`, `swir22`, `lwir`, `lwir11` or `lwir12` |
+| `gsd` | Optional on any band. Positive ground sample distance in m, as in AEOI |
+
+A band with only a `common_name` states the colour and nothing about its
+spectral response. Instrument 1.1.0 requires the numbers on every band.
 
 AEOI has no band definitions for some instruments, including `HYC_PRISMA`. To use
 one, supply its record in `instruments` under the existing AEOI ID.

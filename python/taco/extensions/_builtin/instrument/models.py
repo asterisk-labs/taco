@@ -13,6 +13,29 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 _RECORD_FIELDS = ("name", "acronym", "type", "platform", "operator")
 _Name = Annotated[str, StringConstraints(min_length=1, pattern=r"\S")]
 _Polarization = Literal["HH", "HV", "VH", "VV", "RH", "RV", "LH", "LV"]
+# The common band names of the STAC eo extension 2.0, which AEOI uses.
+_CommonName = Literal[
+    "pan",
+    "coastal",
+    "blue",
+    "green",
+    "green05",
+    "yellow",
+    "red",
+    "rededge",
+    "rededge071",
+    "rededge075",
+    "rededge078",
+    "nir",
+    "nir08",
+    "nir09",
+    "cirrus",
+    "swir16",
+    "swir22",
+    "lwir",
+    "lwir11",
+    "lwir12",
+]
 
 
 _REPOSITORY = "https://github.com/awesome-spectral-indices/awesome-earth-observation-instruments"
@@ -76,18 +99,26 @@ class _BandRecord(BaseModel):
     )
     center_frequency: float | None = Field(default=None, gt=0, description="Center frequency in GHz")
     polarization: _Polarization | None = None
+    common_name: _CommonName | None = Field(default=None, description="STAC common name of the band")
+    gsd: float | None = Field(default=None, gt=0, description="Ground sample distance in m")
 
     @model_validator(mode="after")
     def _kind(self) -> _BandRecord:
         spectral = self.center_wavelength is not None and self.bandwidth is not None
         radar = self.center_frequency is not None and self.polarization is not None
-        if not spectral and not radar:
-            raise ValueError("a band needs either center_wavelength and bandwidth or center_frequency and polarization")
+        # A camera whose maker publishes no band response can still name the colour a band records.
+        measured = (self.center_wavelength, self.bandwidth, self.center_frequency, self.polarization)
+        nominal = self.common_name is not None and all(value is None for value in measured)
+        if not spectral and not radar and not nominal:
+            raise ValueError(
+                "a band needs either center_wavelength and bandwidth, center_frequency and polarization, "
+                "or only a common_name"
+            )
         return self
 
     @model_serializer(mode="wrap")
     def _present(self, handler: Any) -> dict[str, Any]:
-        optional = ("center_wavelength", "bandwidth", "center_frequency", "polarization")
+        optional = ("center_wavelength", "bandwidth", "center_frequency", "polarization", "common_name", "gsd")
         return {name: value for name, value in handler(self).items() if name not in optional or value is not None}
 
 

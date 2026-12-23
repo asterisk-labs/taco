@@ -6,6 +6,16 @@ JavaScript reader are documented here. The format follows
 
 ## Unreleased
 
+### Added
+
+- Instrument 1.2.0 lets a band of a supplied record give only its `common_name`,
+  for cameras without a published band response. The schema checks
+  `common_name` and `gsd` on every band.
+
+### Changed
+
+- Datasets declaring Instrument 1.1.0 remain valid.
+
 ## 0.20.0 - 2026-12-22
 
 ### Added

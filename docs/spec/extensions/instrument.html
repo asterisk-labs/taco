@@ -72,13 +72,13 @@
       <h1>Instrument Extension</h1>
 <ul class="list">
 <li><strong>Title:</strong> Instrument</li>
-<li><strong>Identifier:</strong> <code>https://asterisk.coop/taco/spec/extensions/instrument/v1.1.0/schema.json</code></li>
+<li><strong>Identifier:</strong> <code>https://asterisk.coop/taco/spec/extensions/instrument/v1.2.0/schema.json</code></li>
 <li><strong>Namespace:</strong> <code>instrument</code></li>
 <li><strong>Scope:</strong> Collection</li>
 <li><strong>Maturity:</strong> Pilot</li>
 <li><strong>Owner:</strong> Asterisk Labs</li>
 </ul>
-<p><a href="instrument/v1.1.0/schema.json">JSON Schema</a> · <a href="instrument/examples/COLLECTION.json">Example</a></p>
+<p><a href="instrument/v1.2.0/schema.json">JSON Schema</a> · <a href="instrument/examples/COLLECTION.json">Example</a> · <a href="instrument/v1.1.0/schema.json">Version 1.1.0</a></p>
 <p>This extension records which instruments can produce each declared file and lists
 its bands in file order. TACO bundles the
 <a href="https://github.com/awesome-spectral-indices/awesome-earth-observation-instruments" rel="noopener noreferrer">Awesome Earth Observation Instruments</a>
@@ -177,6 +177,42 @@ catalogue version and commit. A custom record needs a non-empty <code>name</code
 <code>bands</code>. Spectral bands require a positive <code>center_wavelength</code> and <code>bandwidth</code>,
 both in nm. Radar bands require a positive <code>center_frequency</code> in GHz and a
 <code>polarization</code>: <code>HH</code>, <code>HV</code>, <code>VH</code>, <code>VV</code>, <code>RH</code>, <code>RV</code>, <code>LH</code> or <code>LV</code>.</p>
+<p>Some sources have no published band response, such as consumer drone cameras or
+imagery exported from Google Earth. A band of such a record MAY give only its
+<code>common_name</code>, the colour it records, without <code>center_wavelength</code>, <code>bandwidth</code>,
+<code>center_frequency</code> or <code>polarization</code>:</p>
+<pre><code class="language-json">&quot;instrument:instruments&quot;: {
+  &quot;MAVIC_PRO_CAMERA&quot;: {
+    &quot;name&quot;: &quot;DJI Mavic Pro camera&quot;,
+    &quot;type&quot;: &quot;rgb&quot;,
+    &quot;bands&quot;: {
+      &quot;red&quot;: {&quot;common_name&quot;: &quot;red&quot;},
+      &quot;green&quot;: {&quot;common_name&quot;: &quot;green&quot;},
+      &quot;blue&quot;: {&quot;common_name&quot;: &quot;blue&quot;}
+    }
+  }
+}
+</code></pre>
+<table class="spec">
+<thead>
+<tr>
+<th>Key</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>common_name</code></td>
+<td>Optional on any band. One of the STAC eo common names that AEOI uses: <code>pan</code>, <code>coastal</code>, <code>blue</code>, <code>green</code>, <code>green05</code>, <code>yellow</code>, <code>red</code>, <code>rededge</code>, <code>rededge071</code>, <code>rededge075</code>, <code>rededge078</code>, <code>nir</code>, <code>nir08</code>, <code>nir09</code>, <code>cirrus</code>, <code>swir16</code>, <code>swir22</code>, <code>lwir</code>, <code>lwir11</code> or <code>lwir12</code></td>
+</tr>
+<tr>
+<td><code>gsd</code></td>
+<td>Optional on any band. Positive ground sample distance in m, as in AEOI</td>
+</tr>
+</tbody>
+</table>
+<p>A band with only a <code>common_name</code> states the colour and nothing about its
+spectral response. Instrument 1.1.0 requires the numbers on every band.</p>
 <p>AEOI has no band definitions for some instruments, including <code>HYC_PRISMA</code>. To use
 one, supply its record in <code>instruments</code> under the existing AEOI ID.</p>
 <h2 class="part" id="level-fields">Level fields</h2>

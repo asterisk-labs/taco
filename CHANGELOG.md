@@ -6,6 +6,14 @@ JavaScript reader are documented here. The format follows
 
 ## Unreleased
 
+### Added
+
+- ML 1.2.0 adds optional `ml:names`, a short name for each input and target.
+
+### Changed
+
+- Datasets declaring ML 1.1.0 remain valid.
+
 ## 0.20.0 - 2026-12-22
 
 ### Added

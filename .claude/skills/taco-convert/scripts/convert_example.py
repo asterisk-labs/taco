@@ -20,7 +20,7 @@ the check passes. The check collects every difference, writes them to check.json
 the container and exits 1 if there is any. self_test.py shows that it catches them.
 
 Run:    python convert_example.py <new directory> [--no-geoenrich]
-Needs:  taco-eo[rumi] 0.19 or later, rumi-eo 0.36 or later, rasterio, pyproj, pillow.
+Needs:  taco-eo[rumi] 0.21 or later, rumi-eo 0.36 or later, rasterio, pyproj, pillow.
         The first run downloads the MajorTOM index (about 175 MB) into the TACO cache.
         --no-geoenrich runs without network, for trials only: publish a container
         built with GeoEnrich.
@@ -251,7 +251,7 @@ def convert(release: Path, output: Path, scratch: Path, geoenrich: bool = True) 
         providers=[{"name": "The example's authors", "roles": ["producer", "licensor"]}],
         keywords=["sentinel-2", "water", "segmentation", "example"],
         tasks=["semantic-segmentation"],
-        ml=ML(inputs=["image.rumi"], targets=["mask.rumi"]),
+        ml=ML(inputs=["image.rumi"], targets=["mask.rumi"], names={"image.rumi": "s2", "mask.rumi": "water"}),
         split=Strategy(strategy="unknown"),
         instrument=Instrument(files={"image.rumi": {"instruments": ["MSI_S2A", "MSI_S2B"], "bands": BANDS}}),
         values=Values(

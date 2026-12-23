@@ -12,6 +12,9 @@ import taco
 from taco.errors import CollectionError
 from taco.extensions.collection.ml import ML
 
+IDENTIFIER = "https://asterisk.coop/taco/spec/extensions/ml/v1.2.0/schema.json"
+OLD = "https://asterisk.coop/taco/spec/extensions/ml/v1.1.0/schema.json"
+
 
 class Scene(BaseModel):
     category: str
@@ -125,17 +128,105 @@ def test_validate_checks_stored_entries(tmp_path: Path) -> None:
     assert any("['mask.tif'] cannot be both an input and a target" in message for message in messages)
 
 
-def test_an_unlabelled_dataset_declares_ml_1_1_0(tmp_path: Path) -> None:
+def test_an_unlabelled_dataset_declares_ml_1_2_0(tmp_path: Path) -> None:
     path = write(tmp_path, collection(inputs=["s2.tif"]))
     loaded = taco.open_dataset(path).collection
-    assert loaded.extensions == ("https://asterisk.coop/taco/spec/extensions/ml/v1.1.0/schema.json",)
+    assert loaded.extensions == (IDENTIFIER,)
     assert ML(**loaded.metadata["ml"]) == ML(inputs=["s2.tif"])
+
+
+def test_a_name_may_hold_upper_case() -> None:
+    # Chemical elements, as in a soil property regression.
+    names = {"s2.tif": "s2", "mask.tif": "Zn"}
+    assert ML(inputs=["s2.tif"], targets=["mask.tif"], names=names).names == names
+
+
+def test_names_are_stored_in_entry_order(tmp_path: Path) -> None:
+    names = {"scene:category": "scene", "s2.tif": "s2", "mask.tif": "water"}
+    value = collection(inputs=["s2.tif"], targets=["mask.tif", "scene:category"], names=names)
+    path = write(tmp_path, value)
+    assert list(stored(path)["ml:names"].items()) == [
+        ("s2.tif", "s2"),
+        ("mask.tif", "water"),
+        ("scene:category", "scene"),
+    ]
+    assert taco.validate(path).ok
+    loaded = taco.open_dataset(path).collection
+    assert ML(**loaded.metadata["ml"]).names == names
+
+
+@pytest.mark.parametrize(
+    ("names", "message"),
+    [
+        ({"s2.tif": "s2"}, "ml:names must name every entry; ['mask.tif'] have no name"),
+        (
+            {"s2.tif": "s2", "mask.tif": "water", "cloud.tif": "cloud"},
+            "ml:names ['cloud.tif'] are not in ml:inputs or ml:targets",
+        ),
+        ({"s2.tif": "image", "mask.tif": "image"}, "ml:names ['image'] name more than one entry"),
+        ({"s2.tif": "", "mask.tif": "water"}, "must be letters, digits and underscores"),
+        ({"s2.tif": "2a", "mask.tif": "water"}, "must be letters, digits and underscores"),
+        ({"s2.tif": "sentinel-2", "mask.tif": "water"}, "must be letters, digits and underscores"),
+        ({"s2.tif": "s2 ", "mask.tif": "water"}, "must be letters, digits and underscores"),
+    ],
+)
+def test_invalid_names_fail_when_described(names: dict[str, str], message: str) -> None:
+    with pytest.raises(ValidationError, match=re.escape(message)):
+        ML(inputs=["s2.tif"], targets=["mask.tif"], names=names)
+
+
+@pytest.mark.parametrize(
+    ("names", "message"),
+    [
+        ({"s2.tif": "s2"}, "['mask.tif'] have no name"),
+        ({"s2.tif": "s2", "mask.tif": "water", "gone.tif": "gone"}, "['gone.tif'] are not in ml:inputs or ml:targets"),
+        ({"s2.tif": "water", "mask.tif": "water"}, "['water'] name more than one entry"),
+        ({"s2.tif": "_s2", "mask.tif": "water"}, "must be letters"),
+        ({}, "should be non-empty"),
+    ],
+)
+def test_validate_checks_stored_names(tmp_path: Path, names: dict[str, str], message: str) -> None:
+    path = write(tmp_path, collection(inputs=["s2.tif"], targets=["mask.tif"], names={"s2.tif": "s2", "mask.tif": "m"}))
+    file = path / "COLLECTION.json"
+    document = json.loads(file.read_text())
+    document["ml:names"] = names
+    file.write_text(json.dumps(document))
+    assert any(message in issue.message for issue in taco.validate(path).errors)
+
+
+def test_a_new_collection_declares_ml_1_2_0(tmp_path: Path) -> None:
+    # Listing 1.1.0 by hand would write names that 1.1.0 rejects.
+    names = {"s2.tif": "s2", "mask.tif": "water"}
+    value = taco.Collection(
+        contract=contract(),
+        id="ml",
+        description="ML",
+        licenses=["MIT"],
+        providers=["me"],
+        extensions=[OLD],
+        ml=ML(inputs=["s2.tif"], targets=["mask.tif"], names=names),
+    )
+    assert value.extensions == (IDENTIFIER,)
+    assert taco.validate(write(tmp_path, value)).ok
+
+
+def test_ml_1_1_0_still_validates_without_names(tmp_path: Path) -> None:
+    path = write(tmp_path, collection(inputs=["s2.tif"], targets=["mask.tif"]))
+    file = path / "COLLECTION.json"
+    document = json.loads(file.read_text())
+    document["taco:extensions"] = [OLD]
+    file.write_text(json.dumps(document))
+    assert taco.validate(path).ok
+    assert ML(**taco.open_dataset(path).collection.metadata["ml"]) == ML(inputs=["s2.tif"], targets=["mask.tif"])
+    document["ml:names"] = {"s2.tif": "s2", "mask.tif": "water"}
+    file.write_text(json.dumps(document))
+    assert any("ml:names" in issue.message for issue in taco.validate(path).errors)
 
 
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        ({"ml:inputs": None, "ml:targets": None}, "breaks https://asterisk.coop/taco/spec/extensions/ml/v1.1.0"),
+        ({"ml:inputs": None, "ml:targets": None}, "breaks https://asterisk.coop/taco/spec/extensions/ml/v1.2.0"),
         ({"ml:inputs": []}, "should be non-empty"),
         ({"ml:targets": []}, "should be non-empty"),
     ],
@@ -166,7 +257,7 @@ def test_validate_handles_malformed_entries(tmp_path: Path, value: Any) -> None:
 
 
 def test_export_keeps_ml(tmp_path: Path) -> None:
-    path = write(tmp_path, collection(inputs=["s2.tif"], targets=["mask.tif"]))
+    path = write(tmp_path, collection(inputs=["s2.tif"], targets=["mask.tif"], names={"s2.tif": "s2", "mask.tif": "m"}))
     exported = tmp_path / "subset"
     taco.export(path, exported, sql="SELECT * FROM samples")
     assert stored(exported) == stored(path)

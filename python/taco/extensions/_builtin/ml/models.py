@@ -1,11 +1,34 @@
 from __future__ import annotations
 
+import re
+from collections import Counter
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from ....contract.contract import Contract
+
+# An identifier, so a reader in any language can use a name as a key.
+_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
+
+
+def _name_problems(entries: list[str], names: dict[str, Any]) -> list[str]:
+    """Return what keeps names from naming every entry once."""
+    problems = []
+    unnamed = [entry for entry in entries if entry not in names]
+    if unnamed:
+        problems.append(f"ml:names must name every entry; {unnamed} have no name")
+    unknown = [entry for entry in names if entry not in entries]
+    if unknown:
+        problems.append(f"ml:names {unknown} are not in ml:inputs or ml:targets")
+    malformed = [name for name in names.values() if not isinstance(name, str) or not _NAME.fullmatch(name)]
+    if malformed:
+        problems.append(f"ml:names {malformed} must be letters, digits and underscores, starting with a letter")
+    repeated = sorted(name for name, count in Counter(map(str, names.values())).items() if count > 1)
+    if repeated:
+        problems.append(f"ml:names {repeated} name more than one entry")
+    return problems
 
 
 def _entry_problems(inputs: list[str], targets: list[str], contract: Contract) -> list[str]:
@@ -32,7 +55,8 @@ class ML(BaseModel):
 
     Each entry is a structure declaration, such as ``"s2.tif"``, or a metadata
     field, such as ``"scene:category"``. Give inputs, targets or both; an
-    unlabelled dataset has inputs only.
+    unlabelled dataset has inputs only. ``names`` gives every entry a short
+    name, such as ``{"s1.tif": "sar", "label.tif": "flood"}``.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -42,6 +66,7 @@ class ML(BaseModel):
 
     inputs: list[str] = Field(default_factory=list)
     targets: list[str] = Field(default_factory=list)
+    names: dict[str, str] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _entries(self) -> ML:
@@ -55,6 +80,10 @@ class ML(BaseModel):
         both = sorted(set(self.inputs) & set(self.targets))
         if both:
             raise ValueError(f"{both} cannot be both an input and a target")
+        if self.names:
+            problems = _name_problems(entries, self.names)
+            if problems:
+                raise ValueError("; ".join(problems))
         return self
 
     def __taco_check_contract__(self, contract: Contract) -> None:
@@ -65,9 +94,12 @@ class ML(BaseModel):
     @model_serializer(mode="plain")
     def _serialized(self) -> dict[str, Any]:
         # An empty list is not written: ml 1.1.0 stores only lists with entries.
-        return {
+        stored: dict[str, Any] = {
             name: list(entries) for name, entries in (("inputs", self.inputs), ("targets", self.targets)) if entries
         }
+        if self.names:
+            stored["names"] = {entry: self.names[entry] for entry in (*self.inputs, *self.targets)}
+        return stored
 
 
 __all__ = ["ML"]

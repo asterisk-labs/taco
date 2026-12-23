@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://asterisk.coop/taco/spec/extensions/ml/v1.1.0/schema.json",
+  "$id": "https://asterisk.coop/taco/spec/extensions/ml/v1.2.0/schema.json",
   "title": "ML",
   "description": "What a model reads and what it predicts.",
   "type": "object",
@@ -27,7 +27,7 @@
         "type": "string"
       },
       "contains": {
-        "const": "https://asterisk.coop/taco/spec/extensions/ml/v1.1.0/schema.json"
+        "const": "https://asterisk.coop/taco/spec/extensions/ml/v1.2.0/schema.json"
       }
     },
     "taco:metadata": {
@@ -53,6 +53,17 @@
         "pattern": "\\S"
       },
       "minItems": 1
+    },
+    "ml:names": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "\\S"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+      }
     }
   },
   "propertyNames": {
@@ -65,7 +76,8 @@
       {
         "enum": [
           "ml:inputs",
-          "ml:targets"
+          "ml:targets",
+          "ml:names"
         ]
       }
     ]

@@ -22,7 +22,7 @@ that the rules use.
 
 `scripts/convert_example.py` is a complete conversion of a small made-up release,
 with its check, and `scripts/self_test.py` proves that the check finds each kind of
-difference. They need `taco-eo[rumi]` 0.19 or later, `rumi-eo` 0.36 or later,
+difference. They need `taco-eo[rumi]` 0.21 or later, `rumi-eo` 0.36 or later,
 `rasterio`, `pyproj` and `pillow`. Run both once before the first real conversion,
 the self-test under `python -O` too, and copy their structure.
 
@@ -175,7 +175,7 @@ smallest result:
 
 | Fact | Where |
 | --- | --- |
-| Which files and fields a model reads and which it predicts | `ml` (`ML(inputs=..., targets=...)`) |
+| Which files and fields a model reads and which it predicts, and a short name for each | `ml` (`ML(inputs=..., targets=..., names=...)`) |
 | Sensor and bands of each file, in file order | `instrument` |
 | Scale, offset, unit, nodata and physical quantity of each band | `values` |
 | Class code, name and description; codes without ground truth | `labels`, with `nodata=True` on those codes |

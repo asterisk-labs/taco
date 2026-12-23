@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from .models import _entry_problems
+from .models import _entry_problems, _name_problems
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from ....container.view import DatasetView
@@ -26,4 +26,7 @@ def check_dataset(dataset: DatasetView) -> list[tuple[str, str]]:
     both = sorted(set(inputs) & set(targets))
     if both:
         issues.append(("extensions", f"{both} cannot be both an input and a target"))
+    names = document.get("ml:names")
+    if isinstance(names, dict):
+        issues += [("extensions", problem) for problem in _name_problems([*inputs, *targets], names)]
     return issues

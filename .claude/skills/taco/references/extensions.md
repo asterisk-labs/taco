@@ -42,7 +42,7 @@ publish the matching schema and example under `docs/spec/extensions/`.
 | `split.Strategy(strategy=...)` | `split=Split` at the `samples` level | `split:strategy`: `random`, `stratified`, `manual`, `other`, `none` or `unknown`; optional, how the partitions were made | collection |
 | `collection.instrument.Instrument(files=..., instruments=...)` | nothing | `instrument:files` from the producer; `instrument:instruments` (AEOI records with only the used bands) and `instrument:catalogue` from the writer | collection |
 | `collection.labels.Labels(files=..., columns=..., legends=...)` | nothing | Maps file or integer column codes to `Label`; `nodata` marks codes without ground truth. `legends` identifies their published source with `Legend(name, version=None, url=None)`. Requires files or columns; `validate()` checks stored column codes | collection |
-| `collection.ml.ML(inputs=..., targets=...)` | nothing | `ml:inputs` and `ml:targets`: structure declarations or metadata fields; inputs, targets or both (an unlabelled set gives inputs only), with no entry in both lists | collection |
+| `collection.ml.ML(inputs=..., targets=..., names=...)` | nothing | `ml:inputs` and `ml:targets`: structure declarations or metadata fields; inputs, targets or both (an unlabelled set gives inputs only), with no entry in both lists. Optional `ml:names` gives every entry a short name (letters, digits, underscores) | collection |
 | `collection.scientific.Scientific(doi=..., citation=..., publications=...)` | nothing | Stores a dataset DOI, a dataset citation, and publication citations with optional DOIs and BibTeX entries; at least one is required | collection |
 | `collection.annotation.Annotation(columns=...)` | nothing | `annotation:columns` describes each geometry field's format, pixel or normalized coordinates, reference file, optional class field and rotated-box angle convention. A variable sequence uses one row per file at its level | collection |
 | `collection.values.Values(files=...)` | nothing | `values:files` lists each file's bands in order, with scale, offset, unit, nodata and optional `quantity`. Band names must match Instrument when both list a file. For files listed by Labels, put nodata codes in Labels and omit `quantity` | collection |
@@ -303,4 +303,6 @@ model so the writer resolves known records. Refresh the catalogue with
 
 `ML` records the files and metadata fields a model reads and predicts. A metadata
 field must occur at only one contract level. Use the `split` extension for train,
-validation, test and excluded samples.
+validation, test and excluded samples. `names` maps every entry to a short name
+(`{"s1.tif": "sar", "label.tif": "flood"}`): letters, digits and underscores,
+starting with a letter, and no name twice. Name all entries or none.

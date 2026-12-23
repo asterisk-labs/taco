@@ -72,14 +72,14 @@
       <h1>ML Extension</h1>
 <ul class="list">
 <li><strong>Title:</strong> ML</li>
-<li><strong>Identifier:</strong> <code>https://asterisk.coop/taco/spec/extensions/ml/v1.1.0/schema.json</code></li>
+<li><strong>Identifier:</strong> <code>https://asterisk.coop/taco/spec/extensions/ml/v1.2.0/schema.json</code></li>
 <li><strong>Namespace:</strong> <code>ml</code></li>
 <li><strong>Scope:</strong> Collection</li>
 <li><strong>Maturity:</strong> Pilot</li>
 <li><strong>Owner:</strong> Asterisk Labs</li>
 </ul>
-<p><a href="ml/v1.1.0/schema.json">JSON Schema</a> · <a href="ml/examples/COLLECTION.json">Example</a></p>
-<p>This extension says what a model reads and what it predicts. The core <code>tasks</code> field names the task, and the <a href="labels.html">Labels</a> and <a href="instrument.html">Instrument</a> extensions describe the classes and bands of the files. Version 1.1.0 makes <code>ml:targets</code> optional, so an unlabelled dataset, such as a pretraining set or a test companion without labels, can still name its inputs. Version 1.0.0 required at least one target.</p>
+<p><a href="ml/v1.2.0/schema.json">JSON Schema</a> · <a href="ml/examples/COLLECTION.json">Example</a> · <a href="ml/v1.1.0/schema.json">Version 1.1.0</a></p>
+<p>This extension says what a model reads and what it predicts. The core <code>tasks</code> field names the task, and the <a href="labels.html">Labels</a> and <a href="instrument.html">Instrument</a> extensions describe the classes and bands of the files. Version 1.2.0 adds <code>ml:names</code>, a short name for each entry. Version 1.1.0 makes <code>ml:targets</code> optional, so an unlabelled dataset, such as a pretraining set or a test companion without labels, can still name its inputs. Version 1.0.0 required at least one target.</p>
 <h2 class="part" id="collection-fields">Collection fields</h2>
 <table class="spec">
 <thead>
@@ -100,13 +100,20 @@
 <td>list</td>
 <td>Structure declarations or metadata fields a model predicts</td>
 </tr>
+<tr>
+<td><code>ml:names</code></td>
+<td>object</td>
+<td>Optional short name of each entry, keyed by the entry</td>
+</tr>
 </tbody>
 </table>
-<pre><code class="language-json">&quot;ml:inputs&quot;: [&quot;s2.tif&quot;],
-&quot;ml:targets&quot;: [&quot;mask.tif&quot;]
+<pre><code class="language-json">&quot;ml:inputs&quot;: [&quot;s1.tif&quot;, &quot;dem.tif&quot;],
+&quot;ml:targets&quot;: [&quot;label.tif&quot;],
+&quot;ml:names&quot;: {&quot;s1.tif&quot;: &quot;sar&quot;, &quot;dem.tif&quot;: &quot;dem&quot;, &quot;label.tif&quot;: &quot;flood&quot;}
 </code></pre>
 <p>A dataset MUST store <code>ml:inputs</code>, <code>ml:targets</code>, or both, and a list it stores MUST NOT be empty.</p>
 <p>An entry with a <code>:</code> is a metadata field, such as <code>scene:category</code> for scene classification; any other entry is a declaration in <code>taco:structure</code>. A metadata field MUST occur at only one level. Every entry MUST exist in the contract, MUST NOT repeat within its list, and MUST NOT be both an input and a target.</p>
+<p><code>ml:names</code> says what each entry holds where its path or field does not, such as <code>flood</code> for <code>label.tif</code>. Readers MAY use the names as the keys of a sample. If present, it MUST name every entry of <code>ml:inputs</code> and <code>ml:targets</code> and nothing else. A name MUST start with a letter and contain only letters, digits and underscores, and two entries MUST NOT share a name.</p>
 <h2 class="part" id="level-fields">Level fields</h2>
 <p>None.</p>
 <h2 class="part" id="writer">Writer</h2>
@@ -114,8 +121,16 @@
 
 taco.Collection(..., tasks=[&quot;segmentation&quot;], ml=ML(inputs=[&quot;s2.tif&quot;], targets=[&quot;mask.tif&quot;]))
 taco.Collection(..., ml=ML(inputs=[&quot;s2.tif&quot;]))  # unlabelled, nothing to predict
+taco.Collection(
+    ...,
+    ml=ML(
+        inputs=[&quot;s1.tif&quot;, &quot;dem.tif&quot;],
+        targets=[&quot;label.tif&quot;],
+        names={&quot;s1.tif&quot;: &quot;sar&quot;, &quot;dem.tif&quot;: &quot;dem&quot;, &quot;label.tif&quot;: &quot;flood&quot;},
+    ),
+)
 </code></pre>
-<p>The writer leaves out a list with no entries.</p>
+<p>The writer leaves out a list with no entries, and writes <code>ml:names</code> in entry order.</p>
 
     </article>
 

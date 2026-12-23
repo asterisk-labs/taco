@@ -22,7 +22,7 @@
     "sample": {}
   },
   "taco:extensions": [
-    "https://asterisk.coop/taco/spec/extensions/ml/v1.1.0/schema.json"
+    "https://asterisk.coop/taco/spec/extensions/ml/v1.2.0/schema.json"
   ],
   "tasks": [
     "segmentation"
@@ -32,5 +32,9 @@
   ],
   "ml:targets": [
     "mask.tif"
-  ]
+  ],
+  "ml:names": {
+    "s2.tif": "s2",
+    "mask.tif": "land_cover"
+  }
 }

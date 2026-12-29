@@ -22,9 +22,9 @@ that the rules use.
 
 `scripts/convert_example.py` is a complete conversion of a small made-up release,
 with its check, and `scripts/self_test.py` proves that the check finds each kind of
-difference. They need `taco-eo[rumi]` 0.19 or later, `rumi-eo` 0.36 or later,
-`rasterio`, `pyproj` and `pillow`. Run both once before the first real conversion,
-the self-test under `python -O` too, and copy their structure.
+difference. They need `taco-eo[rumi]` 0.21 or later, which brings `rumi-eo` 0.38 and
+`geozl` 0.40 or later, and `rasterio`, `pyproj` and `pillow`. Run both once before the
+first real conversion, the self-test under `python -O` too, and copy their structure.
 
 ## Rules
 
@@ -154,22 +154,22 @@ explains each row and the compression rule.
 
 ## Compression
 
-Rumi compression is always lossless here. GeoZL offers several lossless recipes that
-trade size against decoding speed, and a dataset is read many more times than it is
-written. Therefore the rule fixes a minimum decoding speed and then takes the
-smallest result:
+Rumi compression is always lossless here. GeoZL offers several lossless chains of
+codecs that trade size against decoding speed, and a dataset is read many more times
+than it is written. Therefore the rule fixes a minimum decoding speed and then takes
+the smallest result:
 
-- Profile the recipes on one real array of each file declaration
-  (`geozl.profile(array, prior=None)`).
-- Among the recipes that decode at 1500 MB/s or faster on one thread, take the one
-  with the best ratio. If no recipe reaches that speed, take the fastest.
-- Use that recipe for every sample of the declaration.
+- Profile the chains on one real array of each file declaration
+  (`geozl.profile(array, full=True)`).
+- Among the chains that decode at 1500 MB/s or faster on one thread, take the one
+  with the best ratio. If no chain reaches that speed, take the fastest.
+- Use that chain for every sample of the declaration.
 - Keep Rumi's default internal tile of 512 pixels. Rumi compresses a raster in
   square blocks of that side, so a reader that asks for a window decodes only the
   blocks it touches. The tile does not change the sample: a 10,000-pixel scene is
   still one file, and an image smaller than 512 pixels is one block.
 
-`choose_recipe` in the example script implements the rule.
+`choose_chain` in the example script implements the rule.
 
 ## What to declare
 

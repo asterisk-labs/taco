@@ -270,7 +270,7 @@ def write_rumi(output: Path) -> None:
         array = np.arange(first, first + 32, dtype=np.int16).reshape(2, 4, 4)
         frames = rumi.frames(array, "b (row h) (col w) -> row col b (h w)", tile_size=2)
         for frame in frames:
-            frame.compressed = geozl.compress(frame.data, graph=geozl.graph(frame.data, "id>zstd"))
+            frame.compressed = geozl.compress(frame.data, geozl.chain(geozl.openzl.Zstd()))
         rumi.write(path, frames, bands=["red", "nir"], time=["2024-01-01"])
 
     contract = taco.Contract(

@@ -20,7 +20,7 @@ the check passes. The check collects every difference, writes them to check.json
 the container and exits 1 if there is any. self_test.py shows that it catches them.
 
 Run:    python convert_example.py <new directory> [--no-geoenrich]
-Needs:  taco-eo[rumi] 0.19 or later, rumi-eo 0.36 or later, rasterio, pyproj, pillow.
+Needs:  taco-eo[rumi] 0.21 or later, rasterio, pyproj, pillow.
         The first run downloads the MajorTOM index (about 175 MB) into the TACO cache.
         --no-geoenrich runs without network, for trials only: publish a container
         built with GeoEnrich.
@@ -127,14 +127,14 @@ class ReleaseFile(BaseModel):
     )
 
 
-def choose_recipe(array: np.ndarray) -> str:
-    """Return the smallest lossless recipe that decodes at DECODE_FLOOR_MBPS or faster,
+def choose_chain(array: np.ndarray) -> geozl.Chain:
+    """Return the smallest lossless chain that decodes at DECODE_FLOOR_MBPS or faster,
     or the fastest one if none does."""
-    results = list(geozl.profile(array, prior=None, reps=3))
+    results = geozl.profile(array, full=True, reps=3)
     fast = [r for r in results if r["decode_mbps"] >= DECODE_FLOOR_MBPS]
     if not fast:
-        return max(results, key=lambda r: r["decode_mbps"])["graph"]
-    return max(fast, key=lambda r: (r["ratio"], r["decode_mbps"]))["graph"]
+        return max(results, key=lambda r: r["decode_mbps"])["chain"]
+    return max(fast, key=lambda r: (r["ratio"], r["decode_mbps"]))["chain"]
 
 
 def named_code(wkt: str) -> int | None:
@@ -168,7 +168,7 @@ def gdal_text(src: rasterio.DatasetReader) -> str:
     return json.dumps({"tags": tags(), "bands": bands}, sort_keys=True)
 
 
-def write_rumi(path: Path, source: Path, bands: list[str], date: str, recipes: dict) -> dict:
+def write_rumi(path: Path, source: Path, bands: list[str], date: str, chains: dict) -> dict:
     """Store one GeoTIFF losslessly as Rumi and return the facts the metadata needs."""
     with rasterio.open(source) as src:
         array = src.read()
@@ -180,12 +180,11 @@ def write_rumi(path: Path, source: Path, bands: list[str], date: str, recipes: d
             "point": src.tags().get("AREA_OR_POINT") == "Point",
             "nodata": src.nodata,
         }
-    if path.name not in recipes:  # chosen once per file kind
-        recipes[path.name] = choose_recipe(array)
+    if path.name not in chains:  # chosen once per file kind
+        chains[path.name] = choose_chain(array)
     frames = rumi.frames(array, "b (row h) (col w) -> row col (b h w)", tile_size=512)
     for frame in frames:
-        graph = rumi.geozl.graph(frame.data, recipes[path.name])
-        frame.compressed = rumi.geozl.compress(frame.data, graph=graph)
+        frame.compressed = geozl.compress(frame.data, chains[path.name])
     # rasterio gives the transform of the pixel corners even for a PixelIsPoint file, whose
     # transform, in GeoTIFF and in Rumi, is that of the pixel centres (GDAL RFC 33).
     centres = Affine(*facts["transform"]) * Affine.translation(0.5, 0.5)
@@ -262,7 +261,7 @@ def convert(release: Path, output: Path, scratch: Path, geoenrich: bool = True) 
         ),
         processing={"baseline": "05.09"},  # the same PROCESSING_BASELINE tag in every image
     )
-    recipes: dict[str, str] = {}
+    chains: dict[str, geozl.Chain] = {}
     with (release / "index.csv").open(newline="") as source:
         rows = list(csv.DictReader(source))
     with taco.open_writer(collection, str(output), overwrite=True) as writer:
@@ -270,8 +269,8 @@ def convert(release: Path, output: Path, scratch: Path, geoenrich: bool = True) 
             name = row["id"]
             work = scratch / name
             work.mkdir(parents=True, exist_ok=True)
-            image = write_rumi(work / "image.rumi", release / "images" / f"{name}.tif", BANDS, row["date"], recipes)
-            mask = write_rumi(work / "mask.rumi", release / "masks" / f"{name}.tif", ["class"], row["date"], recipes)
+            image = write_rumi(work / "image.rumi", release / "images" / f"{name}.tif", BANDS, row["date"], chains)
+            mask = write_rumi(work / "mask.rumi", release / "masks" / f"{name}.tif", ["class"], row["date"], chains)
 
             def facts(path: str, raster: dict | None = None) -> taco.Metadata:
                 return taco.Metadata(

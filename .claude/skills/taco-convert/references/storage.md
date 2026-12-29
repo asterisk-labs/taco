@@ -104,22 +104,23 @@ tile is dropped.
 
 ## Compression
 
-All Rumi files are lossless. The recipe is chosen once per file declaration, on a
-real array of that declaration that has content (avoid an empty or constant one):
+All Rumi files are lossless. The chain of GeoZL codecs is chosen once per file
+declaration, on a real array of that declaration that has content (avoid an empty or
+constant one):
 
-1. `geozl.profile(array, prior=None, reps=3)` measures every candidate recipe and
+1. `geozl.profile(array, full=True, reps=3)` measures every candidate chain and
    returns its ratio and its decoding speed in MB of decoded data per second, on one
    thread.
-2. Keep the recipes that decode at 1500 MB/s or faster and take the one with the
+2. Keep the chains that decode at 1500 MB/s or faster and take the one with the
    best ratio.
-3. If no recipe reaches 1500 MB/s, take the fastest.
+3. If no chain reaches 1500 MB/s, take the fastest.
 
 Decoding speed is the constraint and size is what the rule minimises, because a
 training run reads each file many times and writes it once. We measured the floor in
 December 2026 on 15 arrays of five datasets (8-bit and 16-bit optical, float SAR
 series, hyperspectral): with it, every Rumi read was faster than reading the same
 array from an uncompressed GeoTIFF with GDAL, and the files were 0-25% larger than
-with the best-ratio recipe in all cases but one (a float32 array, whose ratio went
+with the best-ratio chain in all cases but one (a float32 array, whose ratio went
 from 3.1 to 1.7). Decoding speeds depend on the machine, so profile on the machine
 that builds.
 

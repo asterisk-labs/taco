@@ -618,7 +618,7 @@ def test_rumi_extension_reads_a_real_rumi_file_beside_a_picture(tmp_path: Path) 
     image = np.arange(16, dtype=np.int16).reshape(1, 4, 4)
     frames = rumi.frames(image, "b (row h) (col w) -> row col b (h w)", tile_size=2)
     for frame in frames:
-        frame.compressed = geozl.compress(frame.data, graph=geozl.graph(frame.data, "id>zstd"))
+        frame.compressed = geozl.compress(frame.data, geozl.chain(geozl.openzl.Zstd()))
     rumi.write(source, frames, bands=["elevation"], time=["2024-01-01"])
     photo = tmp_path / "photo.jpg"
     photo.write_bytes(b"\xff\xd8\xff\xe0fakejpeg\xff\xd9")
@@ -652,7 +652,7 @@ def test_rumi_extension_reads_a_real_rumi_file(tmp_path: Path) -> None:
     image = np.arange(16, dtype=np.int16).reshape(1, 4, 4)
     frames = rumi.frames(image, "b (row h) (col w) -> row col b (h w)", tile_size=2)
     for frame in frames:
-        frame.compressed = geozl.compress(frame.data, graph=geozl.graph(frame.data, "id>zstd"))
+        frame.compressed = geozl.compress(frame.data, geozl.chain(geozl.openzl.Zstd()))
     written = rumi.write(source, frames, bands=["elevation"], time=["2024-01-01"])
     expected_header = written if isinstance(written, bytes) else written[1]
 

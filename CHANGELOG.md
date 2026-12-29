@@ -6,6 +6,15 @@ JavaScript reader are documented here. The format follows
 
 ## Unreleased
 
+### Security
+
+- Malformed or conflicting `Content-Range` headers are refused before any byte is stored.
+
+### Changed
+
+- The core builds with Karu 0.7.0 instead of 0.6.3.
+- Some AWS and Azure credentials are now chosen in a different order, as listed in the Karu changelog.
+
 ## 0.20.0 - 2026-12-22
 
 ### Added

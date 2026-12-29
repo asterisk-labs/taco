@@ -17,6 +17,10 @@ JavaScript reader are documented here. The format follows
 - The `rumi` extra installs Rumi 0.38 and GeoZL 0.40 or newer, where chains of codecs replace
   the text recipes. The `taco-convert` skill and the workshop notebook use them.
 
+### Fixed
+
+- The workshop notebook uses the level names of TACO 4.0.0.
+
 ## 0.20.0 - 2026-12-22
 
 ### Added

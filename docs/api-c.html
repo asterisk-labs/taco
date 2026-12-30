@@ -66,7 +66,7 @@
       <h1>C</h1>
       <ul class="facts">
         <li>Header <a href="https://github.com/asterisk-labs/taco/blob/main/core/include/taco/taco.h"><code>core/include/taco/taco.h</code></a>, C11</li>
-        <li>Release 0.20.0: C API 4, Karu 0.7.0</li>
+        <li>Release 0.21.0: C API 4, Karu 0.7.0</li>
         <li>Build requirements: C++23, libcurl and OpenSSL</li>
       </ul>
       <p class="lede">libtaco is the reader core used by Python, R and Julia. It opens ZIP, FOLDER and TACOCAT datasets, checks their contracts, and generates DuckDB SQL. It does not run queries or write datasets.</p>
@@ -191,7 +191,7 @@ DUCKDB=$(brew --prefix duckdb)
 cc -std=c11 -Wall -Wextra highest.c -I$TACO/core/include -I$DUCKDB/include \
    -L$TACO/core/build -ltaco -L$DUCKDB/lib -lduckdb -Wl,-rpath,$TACO/core/build -o highest
 TACO_CACHE_DIR=cache ./highest</code></pre>
-<pre class="output"><code>libtaco 0.20.0, C API 4
+<pre class="output"><code>libtaco 0.21.0, C API 4
 downloading core-dem_MT3000km_0001D_0003L.zip metadata: 2730638 bytes
 container zip, levels samples sample, structure dem.rumi
 taco_sql: 1915 bytes of SQL
@@ -229,9 +229,9 @@ ctest --test-dir core/build --output-on-failure</code></pre>
       <table class="spec"><thead><tr><th>Name</th><th>Returns</th></tr></thead><tbody>
         <tr><td><code>TACO_API_VERSION</code></td><td>The C API version of the header, <code>4</code>. This revision adds <code>taco_open_all</code>, <code>taco_collection</code> and <code>TACO_ERR_ARGUMENT</code>. CMake reads the version from the header.</td></tr>
         <tr><td><code>int taco_api_version(void)</code></td><td>The C API version the library was built with. Compare it with <code>TACO_API_VERSION</code> after loading the library, as the program above does.</td></tr>
-        <tr><td><code>const char *taco_version_string(void)</code></td><td>The library version from <code>core/CMakeLists.txt</code>, such as <code>"0.20.0"</code>. Static storage.</td></tr>
+        <tr><td><code>const char *taco_version_string(void)</code></td><td>The library version from <code>core/CMakeLists.txt</code>, such as <code>"0.21.0"</code>. Static storage.</td></tr>
       </tbody></table>
-      <p>Release archives up to 0.14.2 carry C API 2. Releases 0.15.0 and 0.15.1 carry C API 3, and 0.16.0 through 0.20.0 carry C API 4. Check the API number when loading a library. Each binding's check is listed under <a href="#bindings">Bindings</a>.</p>
+      <p>Release archives up to 0.14.2 carry C API 2. Releases 0.15.0 and 0.15.1 carry C API 3, and 0.16.0 through 0.21.0 carry C API 4. Check the API number when loading a library. Each binding's check is listed under <a href="#bindings">Bindings</a>.</p>
 
       <h2 class="part" id="conventions">Conventions</h2>
       <ul class="list">

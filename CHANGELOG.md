@@ -6,6 +6,8 @@ JavaScript reader are documented here. The format follows
 
 ## Unreleased
 
+## 0.21.0 - 2026-12-30
+
 ### Security
 
 - Malformed or conflicting `Content-Range` headers are refused before any byte is stored.

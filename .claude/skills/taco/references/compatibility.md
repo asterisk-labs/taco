@@ -94,8 +94,9 @@ Julia needs checksums for the native archives in the source tree, so a release u
 
 The final tag tests the installed Julia package **without** `TACO_LIB` before
 publishing to PyPI and npm, which proves the native library resolves on every
-supported platform. A manual workflow run builds and tests packages but publishes
-nothing; use it as a dry run.
+supported platform. The `julia-registry` job then waits for AsteriskRegistry to
+register the Julia version. A manual workflow run builds and tests packages but
+publishes nothing; use it as a dry run.
 
 ## Local checks
 

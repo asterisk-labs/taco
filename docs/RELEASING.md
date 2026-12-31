@@ -23,5 +23,10 @@ The final tag tests the installed Julia package without `TACO_LIB` before it
 publishes Python or npm packages. This guarantees that installing the final
 tag can resolve the native library on every supported platform.
 
+The Register workflow of
+[AsteriskRegistry](https://github.com/asterisk-labs/AsteriskRegistry) checks for
+a new GitHub release every 15 minutes, tests its Julia install and registers the
+version. The `julia-registry` job waits for it and fails if it does not arrive.
+
 Run the release workflow manually before tagging when a full packaging dry
 run is useful. A manual run builds and tests packages but publishes nothing.

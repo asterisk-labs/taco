@@ -6,6 +6,10 @@ JavaScript reader are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+
+- The playground shows Rumi images in Safari and in other browsers without WebAssembly Memory64.
+
 ## 0.21.0 - 2026-12-30
 
 ### Security

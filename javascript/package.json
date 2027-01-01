@@ -35,7 +35,7 @@
     "hyparquet-compressors": "^1.1.1"
   },
   "devDependencies": {
-    "@asterisk-labs/rumi": "0.38.0",
+    "@asterisk-labs/rumi": "0.38.1",
     "typescript": "^7.0.2"
   },
   "keywords": [

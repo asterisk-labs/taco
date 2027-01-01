@@ -284,9 +284,3 @@ export function mapCorners(corners) {
   if (Math.abs(area) <= 1e-12) return null;
   return result;
 }
-
-export function supportsMemory64() {
-  return typeof WebAssembly !== "undefined" && WebAssembly.validate(
-    Uint8Array.of(0, 97, 115, 109, 1, 0, 0, 0, 5, 3, 1, 4, 0),
-  );
-}

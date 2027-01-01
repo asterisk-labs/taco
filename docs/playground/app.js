@@ -9,10 +9,9 @@ import {
   previewRequest,
   rasterRgba,
   rgbBands,
-  supportsMemory64,
   tacoAssetSource,
   utmDefinition,
-} from "./rumi-preview.js?v=4";
+} from "./rumi-preview.js?v=5";
 import { extendRandomRowIndexes, populationRows, randomRowIndexes } from "./sampling.js?v=3";
 import { DEFAULT_QUERY, normalizeQuery, prepareSql, selectSampleRows } from "./sql.js?v=5";
 import { normalizedDatasetUrl } from "./source.js?v=2";
@@ -1555,9 +1554,6 @@ async function plotRumi(container, asset, metadata, button, location) {
     return;
   }
   clearPreview();
-  if (!supportsMemory64()) {
-    throw new Error("Rumi preview needs a browser with WebAssembly Memory64 support.");
-  }
 
   const token = state.previewToken;
   const cacheKey = `${window.matchMedia("(max-width: 760px)").matches ? "small" : "wide"}:${location}`;
